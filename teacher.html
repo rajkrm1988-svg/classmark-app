@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>ClassMark — Teacher Attendance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #d1fae5;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #070b08;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease;
+    }
+
+    #splash-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .app-shell {
+      height: 100dvh;
+      max-width: 440px;
+      margin: 0 auto;
+      background: #f0fdf4;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(6, 78, 59, 0.16);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: #f0fdf4;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .screen.hidden-screen {
+      pointer-events: none;
+      opacity: 0;
+      transform: translateX(24px);
+    }
+
+    .key-btn {
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+    .key-btn:active {
+      transform: scale(0.92);
+      background-color: #d1fae5;
+    }
+
+    .tap-scale {
+      transition: transform 0.1s ease;
+    }
+    .tap-scale:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake {
+      animation: shake 0.36s ease-in-out;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-Screen Splash Screen -->
+  <div id="splash-screen">
+    <img src="splash.png" alt="Nowtab ClassMARK" />
+  </div>
+
+  <div class="app-shell">
+
+    <!-- ==================== 1. NATIVE PIN LOCK SCREEN ==================== -->
+    <div id="screen-login" class="screen z-30 bg-gradient-to-b from-emerald-50 via-white to-emerald-50/60 justify-between px-6 py-7">
+      <div class="flex flex-col items-center pt-2">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-600/25 mb-3">
+          <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">ClassMark</h1>
+        <p class="text-xs font-medium text-emerald-700 mt-0.5">Teacher Attendance Portal</p>
+      </div>
+
+      <div class="flex flex-col items-center my-auto">
+        <div class="w-full max-w-[260px] mb-5">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-700 text-center mb-1.5">Teacher Name</label>
+          <input id="teacher-name-input" type="text" value="Rajesh Sharma"
+            class="w-full text-center text-sm font-bold text-slate-800 bg-white border border-emerald-200 rounded-xl py-2.5 px-3 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/15 transition" />
+        </div>
+
+        <p class="text-xs font-semibold text-slate-600 mb-3">Enter 4-Digit Teacher PIN</p>
+
+        <div id="pin-dots-container" class="flex items-center gap-4 mb-2">
+          <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-emerald-300 transition-all duration-150"></div>
+          <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-emerald-300 transition-all duration-150"></div>
+          <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-emerald-300 transition-all duration-150"></div>
+          <div class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-emerald-300 transition-all duration-150"></div>
+        </div>
+
+        <p id="pin-error-text" class="text-xs font-semibold text-rose-600 h-4 mt-1 opacity-0 transition-opacity">
+          Incorrect PIN. Default is 1234
+        </p>
+      </div>
+
+      <div class="w-full max-w-[300px] mx-auto pb-1">
+        <div class="grid grid-cols-3 gap-3">
+          <button onclick="pressPin('1')" class="key-btn h-14 rounded-2xl bg-white border border-emerald-100 shadow-sm text-xl font-bold text-slate-800 flex items-center justify-center">1</button>
+          <button onclick="pressPin('2')" class="key-btn h-14 rounded-2xl bg-white border border-emerald-100 shadow-sm text-xl font-bold text-slate-800 flex items-center justify-center">2</button>
+          <button onclick="pressPin('3')" class="key-btn h-14 rounded-2xl bg-white border border-emerald-100 shadow-sm text-xl font-bold text-slate-800 flex items-center justify-center">3</button>
+          <button onclick="pressPin('4')" class="key-btn h-14 rounded-2xl bg-white border border-emerald-100 shadow-sm text-xl font-bold text-slate-800 flex items-center justify-center">4</button>
+          <button onclick="pressPin('5')" class="key-btn h-14 rounded-2xl bg-white border border-emerald-100 shadow-sm text-xl font-bold text-slate-800 flex items-center justify-center">5</button>
+          <button onclick="pressPin('6')" class="key-btn h-14 rounded-2xl bg-white border border-emerald-100 shadow-sm text-xl font-bold text-slate-800 flex items-center justify-center">6</button>
+          <button onclick="pressPin('7')" class="key-btn h-14 rounded-2xl bg-white border border-emerald-100 shadow-sm text-xl font-bold text-slate-800 flex items-center justify-center">7</button>
+          <button onclick="pressPin('8')" class="key-btn h-14 rounded-2xl bg-white border border-emerald-100 shadow-sm text-xl font-bold text-slate-800 flex items-center justify-center">8</button>
+          <button onclick="pressPin('9')" class="key-btn h-14 rounded-2xl bg-white border border-emerald-100 shadow-sm text-xl font-bold text-slate-800 flex items-center justify-center">9</button>
+          <div class="h-14 flex items-center justify-center text-[11px] font-bold text-emerald-700">PIN: 1234</div>
+          <button onclick="pressPin('0')" class="key-btn h-14 rounded-2xl bg-white border border-emerald-100 shadow-sm text-xl font-bold text-slate-800 flex items-center justify-center">0</button>
+          <button onclick="backspacePin()" class="key-btn h-14 rounded-2xl bg-emerald-50 border border-emerald-200/70 text-emerald-700 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9.75L14.25 12m0 0l2.25 2.25M14.25 12l2.25-2.25M14.25 12L12 14.25m-2.58 4.92l-6.375-6.375a1.125 1.125 0 010-1.59L9.42 4.83c.211-.211.498-.33.796-.33H19.5a2.25 2.25 0 012.25 2.25v10.5a2.25 2.25 0 01-2.25 2.25h-9.284c-.298 0-.585-.119-.796-.33z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 2. MAIN APP SHELL ==================== -->
+    <div id="screen-main" class="screen hidden-screen z-10">
+
+      <!-- Green Android Top App Bar -->
+      <header class="bg-emerald-700 text-white px-4 pt-3.5 pb-3.5 flex items-center justify-between shrink-0 shadow-sm">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-white/15 border border-white/25 text-white font-bold text-sm flex items-center justify-center" id="avatar-initials">RS</div>
+          <div>
+            <h2 class="text-sm font-bold text-white leading-tight" id="topbar-title">Select Class</h2>
+            <p class="text-[11px] font-medium text-emerald-100" id="topbar-subtitle">Rajesh Sharma · Firebase Sync</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="pullFromFirebase()" title="Sync from Firebase"
+            class="text-[11px] font-bold text-emerald-950 bg-emerald-100 hover:bg-white px-2.5 py-1.5 rounded-lg transition">
+            Sync
+          </button>
+          <input type="date" id="attendance-date" onchange="renderMainTabs()"
+            class="text-xs font-bold text-emerald-950 bg-emerald-50 border border-emerald-300 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-white/50" />
+        </div>
+      </header>
+
+      <!-- TAB 1: CLASSES (1st to 10th) -->
+      <div id="tab-classes" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-3.5 pb-28">
+        <div class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-4 text-white mb-4 shadow-md shadow-emerald-600/20 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">Today's Progress</p>
+            <h3 class="text-xl font-extrabold mt-0.5"><span id="marked-count-stat">0</span> / 10 Classes</h3>
+            <p class="text-[11px] text-emerald-100 mt-0.5" id="today-date-readable">Ready to mark attendance</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between mb-2.5">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Classes 1st – 10th</h4>
+          <span class="text-[11px] font-semibold text-emerald-700">Tap card to mark</span>
+        </div>
+
+        <div id="class-grid" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- TAB 2: STUDENTS ROSTER -->
+      <div id="tab-students" class="hidden flex-1 overflow-y-auto no-scrollbar px-4 pt-3.5 pb-28">
+        <div class="bg-white rounded-2xl p-3.5 border border-emerald-200/80 shadow-sm mb-3">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-1.5">Manage Class Roster</label>
+          <select id="manage-class-select" onchange="renderManageStudents()"
+            class="w-full bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-600">
+          </select>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-emerald-200/80 shadow-sm mb-3">
+          <p class="text-xs font-bold text-slate-800 mb-2">Add Student to Selected Class</p>
+          <div class="flex gap-2">
+            <input id="manage-roll-input" type="number" placeholder="Roll"
+              class="w-16 bg-emerald-50/60 border border-emerald-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-600" />
+            <input id="manage-name-input" type="text" placeholder="Student full name"
+              class="flex-1 bg-emerald-50/60 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-600" />
+            <button onclick="addStudentFromManage()"
+              class="tap-scale bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm">
+              Add
+            </button>
+          </div>
+          <p id="manage-error" class="text-[11px] font-semibold text-rose-600 mt-1.5 hidden">Please enter student name</p>
+        </div>
+
+        <div id="manage-students-list" class="space-y-2"></div>
+      </div>
+
+      <!-- TAB 3: SETTINGS -->
+      <div id="tab-settings" class="hidden flex-1 overflow-y-auto no-scrollbar px-4 pt-3.5 pb-28 space-y-3">
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200/80 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Change App PIN</h3>
+          <div class="flex gap-2">
+            <input id="new-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN"
+              class="flex-1 bg-emerald-50/60 border border-emerald-200 rounded-xl px-3 py-2.5 text-sm font-bold tracking-widest text-slate-800 focus:outline-none focus:border-emerald-600" />
+            <button onclick="updateAppPin()"
+              class="tap-scale bg-emerald-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl">
+              Update
+            </button>
+          </div>
+          <p id="pin-save-msg" class="text-xs font-semibold text-emerald-700 mt-2 hidden">PIN updated successfully!</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200/80 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 mb-1">Teacher Profile</h3>
+          <p class="text-xs text-slate-500 mb-3">Name recorded with attendance logs</p>
+          <input id="settings-teacher-name" type="text" onchange="updateTeacherName(this.value)"
+            class="w-full bg-emerald-50/60 border border-emerald-200 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-600" />
+        </div>
+
+        <button onclick="lockApp()"
+          class="tap-scale w-full bg-rose-50 border border-rose-200 text-rose-600 font-bold text-sm py-3.5 rounded-2xl flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+          </svg>
+          Lock App
+        </button>
+      </div>
+
+      <!-- Android Material Bottom Navigation Bar -->
+      <nav class="bg-white border-t border-emerald-200/80 px-6 py-2 flex items-center justify-around shrink-0 z-20">
+        <button onclick="switchTab('classes')" id="nav-classes" class="flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-emerald-700">
+          <div class="nav-pill px-4 py-1 rounded-full bg-emerald-100 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
+            </svg>
+          </div>
+          <span class="text-[11px] font-bold">Classes</span>
+        </button>
+
+        <button onclick="switchTab('students')" id="nav-students" class="flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-slate-400">
+          <div class="nav-pill px-4 py-1 rounded-full bg-transparent transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/>
+            </svg>
+          </div>
+          <span class="text-[11px] font-bold">Students</span>
+        </button>
+
+        <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-slate-400">
+          <div class="nav-pill px-4 py-1 rounded-full bg-transparent transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+          </div>
+          <span class="text-[11px] font-bold">Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ==================== 3. ATTENDANCE MARKING SHEET ==================== -->
+    <div id="screen-marking" class="screen hidden-screen z-20 bg-[#f0fdf4]">
+      <header class="bg-emerald-700 text-white px-3 py-3 flex items-center justify-between shrink-0 shadow-sm">
+        <div class="flex items-center gap-2">
+          <button onclick="closeMarkingScreen()" class="tap-scale w-9 h-9 rounded-full hover:bg-white/15 flex items-center justify-center text-white">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
+            </svg>
+          </button>
+          <div>
+            <h2 class="text-base font-extrabold text-white leading-tight" id="marking-class-title">Class 1st</h2>
+            <p class="text-[11px] font-semibold text-emerald-100" id="marking-date-sub">Date</p>
+          </div>
+        </div>
+        <button onclick="markAllPresent()" class="tap-scale text-xs font-bold text-emerald-950 bg-emerald-100 hover:bg-white px-3 py-1.5 rounded-full shadow-sm">
+          All Present
+        </button>
+      </header>
+
+      <div class="bg-white border-b border-emerald-200/80 px-4 py-2 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3 text-xs font-extrabold">
+          <span class="text-emerald-700 flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="live-present">0</span> P
+          </span>
+          <span class="text-rose-600 flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span id="live-absent">0</span> A
+          </span>
+          <span class="text-amber-600 flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="live-leave">0</span> L
+          </span>
+        </div>
+        <span class="text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-md">P · A · L</span>
+      </div>
+
+      <div id="marking-student-list" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-28 space-y-2.5"></div>
+
+      <div class="bg-white border-t border-emerald-200/80 p-3.5 shrink-0">
+        <button onclick="submitAttendance()"
+          class="tap-scale w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3.5 rounded-2xl shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+          </svg>
+          Save & Sync Attendance
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 4. BOTTOM SHEET RECEIPT MODAL ==================== -->
+    <div id="receipt-modal" class="fixed inset-0 z-40 hidden">
+      <div onclick="closeReceiptModal()" class="sheet-backdrop absolute inset-0 bg-emerald-950/45 backdrop-blur-[1px]"></div>
+      <div class="sheet-panel absolute bottom-0 left-0 right-0 max-w-[440px] mx-auto bg-white rounded-t-3xl p-5 shadow-2xl">
+        <div class="w-10 h-1.5 bg-emerald-200 rounded-full mx-auto mb-4"></div>
+
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Attendance Saved!</h3>
+            <p class="text-xs font-medium text-emerald-700" id="receipt-subtitle">Synced with Nowtab Dashboard</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mb-4">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5 text-center">
+            <p class="text-[10px] font-bold uppercase text-emerald-700">Present</p>
+            <p class="text-xl font-extrabold text-emerald-800 mt-0.5" id="receipt-present">0</p>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-2.5 text-center">
+            <p class="text-[10px] font-bold uppercase text-rose-600">Absent</p>
+            <p class="text-xl font-extrabold text-rose-700 mt-0.5" id="receipt-absent">0</p>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-2.5 text-center">
+            <p class="text-[10px] font-bold uppercase text-amber-600">Leave</p>
+            <p class="text-xl font-extrabold text-amber-700 mt-0.5" id="receipt-leave">0</p>
+          </div>
+        </div>
+
+        <div class="bg-emerald-50/60 border border-emerald-200/70 rounded-2xl p-3 mb-4 max-h-36 overflow-y-auto no-scrollbar">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-1.5">Absent & Leave List</p>
+          <div id="receipt-absent-list" class="text-xs font-semibold text-slate-700 space-y-1"></div>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button onclick="closeReceiptModal()" class="tap-scale flex-1 bg-emerald-100 text-emerald-900 font-bold text-xs py-3.5 rounded-2xl">
+            Edit
+          </button>
+          <button onclick="finishAndGoHome()" class="tap-scale flex-[2] bg-emerald-600 text-white font-bold text-xs py-3.5 rounded-2xl shadow-md shadow-emerald-600/20">
+            Done & Back to Classes
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const FIREBASE_DB_URL = 'https://school-attendance-fadd1-default-rtdb.firebaseio.com';
+    const SYNC_PATH = '/nowtab_school_demo';
+
+    const CLASSES = [
+      { id: '1', label: 'Class 1st' }, { id: '2', label: 'Class 2nd' },
+      { id: '3', label: 'Class 3rd' }, { id: '4', label: 'Class 4th' },
+      { id: '5', label: 'Class 5th' }, { id: '6', label: 'Class 6th' },
+      { id: '7', label: 'Class 7th' }, { id: '8', label: 'Class 8th' },
+      { id: '9', label: 'Class 9th' }, { id: '10', label: 'Class 10th' }
+    ];
+
+    const DEFAULT_STUDENTS = {
+      '1': [
+        { roll: 1, name: 'Aarav Kumar', phone: '9835101101' },
+        { roll: 2, name: 'Ananya Kumari', phone: '9835101102' },
+        { roll: 3, name: 'Rohan Das', phone: '9835101103' },
+        { roll: 4, name: 'Priya Singh', phone: '9835101104' },
+        { roll: 5, name: 'Aditya Raj', phone: '9835101105' }
+      ],
+      '2': [
+        { roll: 1, name: 'Vivaan Verma', phone: '9835102201' },
+        { roll: 2, name: 'Diya Kumari', phone: '9835102202' },
+        { roll: 3, name: 'Kabir Yadav', phone: '9835102203' },
+        { roll: 4, name: 'Saanvi Gupta', phone: '9835102204' }
+      ],
+      '3': [
+        { roll: 1, name: 'Reyansh Jha', phone: '9835103301' },
+        { roll: 2, name: 'Myra Kumari', phone: '9835103302' },
+        { roll: 3, name: 'Sai Prasad', phone: '9835103303' },
+        { roll: 4, name: 'Aadhya Rani', phone: '9835103304' }
+      ],
+      '4': [
+        { roll: 1, name: 'Ayaan Ansari', phone: '9835104401' },
+        { roll: 2, name: 'Kiara Devi', phone: '9835104402' },
+        { roll: 3, name: 'Krishna Sah', phone: '9835104403' }
+      ],
+      '5': [
+        { roll: 1, name: 'Ishaan Thakur', phone: '9835105501' },
+        { roll: 2, name: 'Riya Kumari', phone: '9835105502' },
+        { roll: 3, name: 'Dhruv Barnwal', phone: '9835105503' },
+        { roll: 4, name: 'Anvi Mishra', phone: '9835105504' }
+      ],
+      '6': [
+        { roll: 1, name: 'Shaurya Modi', phone: '9835106601' },
+        { roll: 2, name: 'Tara Kumari', phone: '9835106602' },
+        { roll: 3, name: 'Atharv Pandey', phone: '9835106603' }
+      ],
+      '7': [
+        { roll: 1, name: 'Advait Tiwari', phone: '9835107701' },
+        { roll: 2, name: 'Sara Khatoon', phone: '9835107702' },
+        { roll: 3, name: 'Pranav Dubey', phone: '9835107703' }
+      ],
+      '8': [
+        { roll: 1, name: 'Yashvardhan Rai', phone: '9835108801' },
+        { roll: 2, name: 'Nandini Kumari', phone: '9835108802' },
+        { roll: 3, name: 'Harsh Sinha', phone: '9835108803' }
+      ],
+      '9': [
+        { roll: 1, name: 'Karan Mahto', phone: '9835109901' },
+        { roll: 2, name: 'Pooja Kumari', phone: '9835109902' },
+        { roll: 3, name: 'Abhishek Oraon', phone: '9835109903' },
+        { roll: 4, name: 'Sneha Murmu', phone: '9835109904' }
+      ],
+      '10': [
+        { roll: 1, name: 'Rahul Kumar', phone: '9835110001' },
+        { roll: 2, name: 'Anjali Kumari', phone: '9835110002' },
+        { roll: 3, name: 'Deepak Tudu', phone: '9835110003' },
+        { roll: 4, name: 'Neha Hembram', phone: '9835110004' },
+        { roll: 5, name: 'Sumit Marandi', phone: '9835110005' }
+      ]
+    };
+
+    const STORAGE_KEY = 'classmark_firebase_v1';
+    let appState = loadState();
+    let enteredPin = '';
+    let activeClassId = null;
+    let currentAttendanceMap = {};
+
+    function hideSplashScreen() {
+      const splash = document.getElementById('splash-screen');
+      if (!splash) return;
+      splash.style.opacity = '0';
+      setTimeout(() => splash.remove(), 360);
+    }
+
+    window.addEventListener('load', () => {
+      setTimeout(hideSplashScreen, 1500);
+    });
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+      const initial = {
+        pin: '1234',
+        teacherName: 'Rajesh Sharma',
+        students: DEFAULT_STUDENTS,
+        records: {}
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+      return initial;
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    async function pushToFirebase() {
+      try {
+        await fetch(`${FIREBASE_DB_URL}${SYNC_PATH}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            students: appState.students,
+            records: appState.records,
+            updatedBy: appState.teacherName,
+            updatedAt: Date.now()
+          })
+        });
+      } catch (err) {
+        console.warn('Offline or Firebase sync pending:', err);
+      }
+    }
+
+    async function pullFromFirebase() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}${SYNC_PATH}.json`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.students) {
+          appState.students = data.students;
+          if (data.records) appState.records = data.records;
+          saveLocalState();
+          renderMainTabs();
+        }
+      } catch (err) {
+        // Ignore offline error
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('attendance-date').value = today;
+      document.getElementById('teacher-name-input').value = appState.teacherName;
+      document.getElementById('settings-teacher-name').value = appState.teacherName;
+
+      const select = document.getElementById('manage-class-select');
+      CLASSES.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = `${c.label} (${(appState.students[c.id] || []).length} Students)`;
+        select.appendChild(opt);
+      });
+
+      pullFromFirebase();
+    });
+
+    function pressPin(digit) {
+      if (enteredPin.length >= 4) return;
+      enteredPin += digit;
+      updatePinDots(false);
+
+      if (enteredPin.length === 4) {
+        setTimeout(() => {
+          if (enteredPin === appState.pin) {
+            const nameVal = document.getElementById('teacher-name-input').value.trim();
+            if (nameVal) {
+              appState.teacherName = nameVal;
+              saveLocalState();
+            }
+            unlockApp();
+          } else {
+            updatePinDots(true);
+            const dotsBox = document.getElementById('pin-dots-container');
+            dotsBox.classList.add('shake');
+            document.getElementById('pin-error-text').classList.remove('opacity-0');
+            setTimeout(() => {
+              dotsBox.classList.remove('shake');
+              enteredPin = '';
+              updatePinDots(false);
+            }, 420);
+          }
+        }, 120);
+      }
+    }
+
+    function backspacePin() {
+      if (enteredPin.length > 0) {
+        enteredPin = enteredPin.slice(0, -1);
+        document.getElementById('pin-error-text').classList.add('opacity-0');
+        updatePinDots(false);
+      }
+    }
+
+    function updatePinDots(isError) {
+      const dots = document.querySelectorAll('.pin-dot');
+      dots.forEach((dot, idx) => {
+        dot.className = 'pin-dot w-3.5 h-3.5 rounded-full border-2 transition-all duration-150 ';
+        if (isError) {
+          dot.className += 'bg-rose-500 border-rose-500 scale-110';
+        } else if (idx < enteredPin.length) {
+          dot.className += 'bg-emerald-600 border-emerald-600 scale-110';
+        } else {
+          dot.className += 'border-emerald-300 bg-transparent';
+        }
+      });
+    }
+
+    function unlockApp() {
+      enteredPin = '';
+      updatePinDots(false);
+      syncTeacherHeader();
+      renderMainTabs();
+      pullFromFirebase();
+      document.getElementById('screen-login').classList.add('hidden-screen');
+      document.getElementById('screen-main').classList.remove('hidden-screen');
+    }
+
+    function lockApp() {
+      document.getElementById('screen-main').classList.add('hidden-screen');
+      document.getElementById('screen-login').classList.remove('hidden-screen');
+    }
+
+    function syncTeacherHeader() {
+      const name = appState.teacherName || 'Teacher';
+      document.getElementById('topbar-subtitle').textContent = `${name} · Firebase Sync`;
+      document.getElementById('settings-teacher-name').value = name;
+      const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+      document.getElementById('avatar-initials').textContent = initials || 'T';
+    }
+
+    function switchTab(tab) {
+      ['classes', 'students', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        const pill = btn.querySelector('.nav-pill');
+        if (t === tab) {
+          btn.classList.remove('text-slate-400');
+          btn.classList.add('text-emerald-700');
+          pill.classList.remove('bg-transparent');
+          pill.classList.add('bg-emerald-100');
+        } else {
+          btn.classList.add('text-slate-400');
+          btn.classList.remove('text-emerald-700');
+          pill.classList.add('bg-transparent');
+          pill.classList.remove('bg-emerald-100');
+        }
+      });
+
+      const titles = { classes: 'Select Class', students: 'Students Roster', settings: 'App Settings' };
+      document.getElementById('topbar-title').textContent = titles[tab];
+
+      if (tab === 'students') renderManageStudents();
+      if (tab === 'classes') renderClassGrid();
+    }
+
+    function renderMainTabs() {
+      renderClassGrid();
+      renderManageStudents();
+    }
+
+    function renderClassGrid() {
+      const date = document.getElementById('attendance-date').value;
+      const grid = document.getElementById('class-grid');
+      grid.innerHTML = '';
+      let markedCount = 0;
+
+      CLASSES.forEach(cls => {
+        const students = appState.students[cls.id] || [];
+        const recKey = `${date}_${cls.id}`;
+        const record = appState.records[recKey];
+        if (record) markedCount++;
+
+        const card = document.createElement('button');
+        card.onclick = () => openMarkingScreen(cls.id);
+        card.className = `tap-scale text-left p-3.5 rounded-2xl border transition-all flex flex-col justify-between h-28 shadow-sm ${
+          record
+            ? 'bg-gradient-to-br from-emerald-50 to-emerald-100/80 border-emerald-400'
+            : 'bg-white border-emerald-200 hover:border-emerald-400'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="w-8 h-8 rounded-xl font-extrabold text-xs flex items-center justify-center ${
+              record ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-100 text-emerald-800'
+            }">${cls.id}</span>
+            ${
+              record
+                ? `<span class="text-[10px] font-extrabold text-emerald-800 bg-white/90 border border-emerald-300 px-2 py-0.5 rounded-full">✓ Done</span>`
+                : `<span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Pending</span>`
+            }
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-emerald-950">${cls.label}</h3>
+            <p class="text-[11px] font-semibold mt-0.5 ${record ? 'text-emerald-800' : 'text-slate-500'}">
+              ${record
+                ? `${record.presentCount}P · ${record.absentCount}A · ${record.leaveCount || 0}L`
+                : `${students.length} Students`}
+            </p>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.getElementById('marked-count-stat').textContent = markedCount;
+      const dObj = new Date(date + 'T00:00:00');
+      document.getElementById('today-date-readable').textContent = dObj.toLocaleDateString('en-IN', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+      });
+    }
+
+    function openMarkingScreen(classId) {
+      activeClassId = classId;
+      const cls = CLASSES.find(c => c.id === classId);
+      const date = document.getElementById('attendance-date').value;
+      const students = appState.students[classId] || [];
+
+      document.getElementById('marking-class-title').textContent = cls.label;
+      document.getElementById('marking-date-sub').textContent = date;
+
+      currentAttendanceMap = {};
+      const existing = appState.records[`${date}_${classId}`];
+
+      students.forEach(s => {
+        if (existing && existing.statuses && existing.statuses[s.roll]) {
+          currentAttendanceMap[s.roll] = existing.statuses[s.roll];
+        } else {
+          currentAttendanceMap[s.roll] = 'P';
+        }
+      });
+
+      renderMarkingList();
+      document.getElementById('screen-marking').classList.remove('hidden-screen');
+    }
+
+    function closeMarkingScreen() {
+      document.getElementById('screen-marking').classList.add('hidden-screen');
+      renderClassGrid();
+    }
+
+    function setStudentStatus(roll, status, event) {
+      if (event) event.stopPropagation();
+      currentAttendanceMap[roll] = status;
+      renderMarkingList();
+    }
+
+    function cycleStudentStatus(roll) {
+      const order = ['P', 'A', 'L'];
+      const current = currentAttendanceMap[roll] || 'P';
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      currentAttendanceMap[roll] = next;
+      renderMarkingList();
+    }
+
+    function markAllPresent() {
+      Object.keys(currentAttendanceMap).forEach(r => currentAttendanceMap[r] = 'P');
+      renderMarkingList();
+    }
+
+    function renderMarkingList() {
+      const students = appState.students[activeClassId] || [];
+      const list = document.getElementById('marking-student-list');
+      list.innerHTML = '';
+
+      let presentCount = 0;
+      let absentCount = 0;
+      let leaveCount = 0;
+
+      students.forEach(st => {
+        const status = currentAttendanceMap[st.roll] || 'P';
+        if (status === 'P') presentCount++;
+        else if (status === 'A') absentCount++;
+        else if (status === 'L') leaveCount++;
+
+        let rowBorder = 'bg-white border-emerald-200';
+        let badgeColor = 'bg-emerald-100 text-emerald-800';
+        let subText = 'Present';
+        let subColor = 'text-emerald-600';
+
+        if (status === 'A') {
+          rowBorder = 'bg-rose-50/70 border-rose-200';
+          badgeColor = 'bg-rose-100 text-rose-700';
+          subText = 'Absent';
+          subColor = 'text-rose-600';
+        } else if (status === 'L') {
+          rowBorder = 'bg-amber-50/70 border-amber-200';
+          badgeColor = 'bg-amber-100 text-amber-800';
+          subText = 'On Leave';
+          subColor = 'text-amber-600';
+        }
+
+        const row = document.createElement('div');
+        row.onclick = () => cycleStudentStatus(st.roll);
+        row.className = `w-full p-3 rounded-2xl border transition-all flex items-center justify-between cursor-pointer ${rowBorder}`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0 pr-2">
+            <span class="w-8 h-8 rounded-xl font-extrabold text-xs flex items-center justify-center shrink-0 ${badgeColor}">
+              ${st.roll}
+            </span>
+            <div class="truncate">
+              <p class="text-sm font-bold text-slate-800 truncate">${st.name}</p>
+              <p class="text-[11px] font-semibold ${subColor}">${subText}</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="setStudentStatus(${st.roll}, 'P', event)"
+              class="tap-scale w-8 h-8 rounded-xl text-xs font-extrabold transition-all ${
+                status === 'P'
+                  ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30'
+                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              }">P</button>
+
+            <button type="button" onclick="setStudentStatus(${st.roll}, 'A', event)"
+              class="tap-scale w-8 h-8 rounded-xl text-xs font-extrabold transition-all ${
+                status === 'A'
+                  ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/30'
+                  : 'bg-rose-50 text-rose-600 border border-rose-200'
+              }">A</button>
+
+            <button type="button" onclick="setStudentStatus(${st.roll}, 'L', event)"
+              class="tap-scale w-8 h-8 rounded-xl text-xs font-extrabold transition-all ${
+                status === 'L'
+                  ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/30'
+                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+              }">L</button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+
+      document.getElementById('live-present').textContent = presentCount;
+      document.getElementById('live-absent').textContent = absentCount;
+      document.getElementById('live-leave').textContent = leaveCount;
+    }
+
+    async function submitAttendance() {
+      const date = document.getElementById('attendance-date').value;
+      const students = appState.students[activeClassId] || [];
+
+      const absentStudents = students.filter(s => currentAttendanceMap[s.roll] === 'A');
+      const leaveStudents = students.filter(s => currentAttendanceMap[s.roll] === 'L');
+      const presentCount = students.length - absentStudents.length - leaveStudents.length;
+
+      appState.records[`${date}_${activeClassId}`] = {
+        classId: activeClassId,
+        date,
+        teacherName: appState.teacherName,
+        total: students.length,
+        presentCount,
+        absentCount: absentStudents.length,
+        leaveCount: leaveStudents.length,
+        statuses: { ...currentAttendanceMap },
+        updatedAt: new Date().toISOString()
+      };
+      saveLocalState();
+      await pushToFirebase();
+
+      const cls = CLASSES.find(c => c.id === activeClassId);
+      document.getElementById('receipt-subtitle').textContent = `${cls.label} · ${date} · Synced`;
+      document.getElementById('receipt-present').textContent = presentCount;
+      document.getElementById('receipt-absent').textContent = absentStudents.length;
+      document.getElementById('receipt-leave').textContent = leaveStudents.length;
+
+      const listContainer = document.getElementById('receipt-absent-list');
+      if (absentStudents.length === 0 && leaveStudents.length === 0) {
+        listContainer.innerHTML = `<p class="text-emerald-700 font-bold">100% Attendance — No student is absent or on leave!</p>`;
+      } else {
+        const items = [];
+        absentStudents.forEach(s => {
+          items.push(`<div class="flex items-center justify-between"><span>Roll ${s.roll}: ${s.name}</span><span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">Absent</span></div>`);
+        });
+        leaveStudents.forEach(s => {
+          items.push(`<div class="flex items-center justify-between"><span>Roll ${s.roll}: ${s.name}</span><span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Leave</span></div>`);
+        });
+        listContainer.innerHTML = items.join('');
+      }
+
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').classList.add('hidden');
+    }
+
+    function finishAndGoHome() {
+      closeReceiptModal();
+      closeMarkingScreen();
+    }
+
+    function renderManageStudents() {
+      const classId = document.getElementById('manage-class-select').value || '1';
+      const students = appState.students[classId] || [];
+      const list = document.getElementById('manage-students-list');
+      list.innerHTML = '';
+
+      students.forEach(st => {
+        const item = document.createElement('div');
+        item.className = 'bg-white border border-emerald-200/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between';
+        item.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center">${st.roll}</span>
+            <span class="text-xs font-bold text-slate-800">${st.name}</span>
+          </div>
+          <button onclick="removeStudent('${classId}', ${st.roll})" class="text-[11px] font-bold text-rose-500 px-2 py-1">Remove</button>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    async function addStudentFromManage() {
+      const classId = document.getElementById('manage-class-select').value;
+      const rollInput = document.getElementById('manage-roll-input');
+      const nameInput = document.getElementById('manage-name-input');
+      const err = document.getElementById('manage-error');
+
+      const name = nameInput.value.trim();
+      if (!name) {
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+
+      const list = appState.students[classId] || [];
+      const roll = parseInt(rollInput.value, 10) || (list.length > 0 ? Math.max(...list.map(s => s.roll)) + 1 : 1);
+
+      list.push({ roll, name, phone: '9800000000' });
+      list.sort((a, b) => a.roll - b.roll);
+      appState.students[classId] = list;
+      saveLocalState();
+      await pushToFirebase();
+
+      rollInput.value = '';
+      nameInput.value = '';
+      renderManageStudents();
+    }
+
+    async function removeStudent(classId, roll) {
+      appState.students[classId] = (appState.students[classId] || []).filter(s => s.roll !== roll);
+      saveLocalState();
+      await pushToFirebase();
+      renderManageStudents();
+    }
+
+    function updateAppPin() {
+      const val = document.getElementById('new-pin-input').value.trim();
+      if (/^\d{4}$/.test(val)) {
+        appState.pin = val;
+        saveLocalState();
+        document.getElementById('new-pin-input').value = '';
+        const msg = document.getElementById('pin-save-msg');
+        msg.classList.remove('hidden');
+        setTimeout(() => msg.classList.add('hidden'), 2500);
+      }
+    }
+
+    function updateTeacherName(val) {
+      if (val.trim()) {
+        appState.teacherName = val.trim();
+        saveLocalState();
+        syncTeacherHeader();
+      }
+    }
+  </script>
+</body>
+</html>
+```[cite: 3]
+
+Deploy karke dekhna bhai—splash aur neeche ki spacing ab sahi aani chahiye[cite: 2, 3].
