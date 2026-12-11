@@ -1,8 +1,12 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "app.vercel.classmark_app.twa",
-        "sha256_cert_fingerprints": ["8E:75:36:6C:C8:65:48:83:87:E9:29:13:E8:60:F2:D2:C5:4A:34:65:0D:D2:61:45:2A:C9:09:18:8C:83:91:95"]
-      }
-    }]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.classmark_app.twa",
+      "sha256_cert_fingerprints": [
+        "8C:95:7F:2D:F4:78:29:83:F3:FF:A8:78:07:A2:6B:BD:9E:F1:DE:E6:C1:13:59:67:2D:1E:8E:B4:B0:C0:3B:80"
+      ]
+    }
+  }
+]
