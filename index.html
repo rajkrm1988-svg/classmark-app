@@ -770,7 +770,6 @@
       checkStaffVerification(false);
     }
 
-    // Direct flow into original Classes 1st-10th grid with zero changes to student attendance flow
     function openStudentsAttendanceCard() {
       document.getElementById('home-cards-view').classList.add('hidden');
       document.getElementById('staff-panel').classList.add('hidden');
@@ -1001,7 +1000,6 @@
       const monthVal = document.getElementById('my-report-month')?.value || new Date().toISOString().slice(0, 7);
       document.getElementById('my-staff-id-tag').textContent = `ID: ${prof.id || '—'}`;
 
-      // Filter strictly to ONLY the selected teacher's own records; other staff data is never rendered
       const ownAll = Object.values(staffAttendanceMap || {})
         .filter(rec => isRecordForSelectedTeacher(rec, prof))
         .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
