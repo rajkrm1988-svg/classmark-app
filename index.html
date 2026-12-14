@@ -943,48 +943,67 @@
       }
 
       document.getElementById('my-gps-line').textContent = 'Checking live GPS location...';
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          const accuracy = Math.round(pos.coords.accuracy);
-          const distance = haversineMeters(Number(campusConfig.lat), Number(campusConfig.lng), lat, lng);
 
-          if (accuracy > maxAcc) {
-            verifyState = { ok: false, lat, lng, accuracy, distance, reason: `Failed: Low GPS accuracy (±${accuracy}m > ±${maxAcc}m).` };
-            setVerifyBadge(false, 'Low GPS');
-            document.getElementById('my-gps-line').textContent = verifyState.reason;
-            if (showMsg) setStaffAlert('fail', verifyState.reason);
-            return;
-          }
+      const showFail = (msg, badge) => {
+        verifyState = { ok: false, reason: msg };
+        setVerifyBadge(false, badge || 'Failed');
+        document.getElementById('my-gps-line').textContent = msg;
+        if (showMsg) setStaffAlert('fail', msg);
+      };
 
-          if (distance > maxRad) {
-            verifyState = { ok: false, lat, lng, accuracy, distance, reason: `Failed: Outside campus (${distance}m > ${maxRad}m limit).` };
-            setVerifyBadge(false, 'Outside Zone');
-            document.getElementById('my-gps-line').textContent = verifyState.reason;
-            if (showMsg) setStaffAlert('fail', verifyState.reason);
-            return;
-          }
+      const gpsErrorText = err => {
+        const c = err && err.code;
+        if (c === 1) return 'Failed: Location permission denied (Settings > Apps > ClassMark > Permissions > Location > Allow).';
+        if (c === 2) return 'Failed [code 2]: Location unavailable. Phone ki Location ON karo aur "Google Location Accuracy" ON rakho.';
+        if (c === 3) return 'Failed [code 3]: GPS timeout. Khuli jagah jao aur dobara Verify GPS dabao.';
+        return 'Failed [code ' + (c ?? '?') + ']: ' + ((err && err.message) || 'Unable to fetch GPS');
+      };
 
-          verifyState = {
-            ok: true,
-            lat, lng, accuracy, distance,
-            reason: `Verified: ${distance}m inside ${maxRad}m campus (±${accuracy}m)`
-          };
-          setVerifyBadge(true, 'Verified');
+      const onGotPosition = pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const accuracy = Math.round(pos.coords.accuracy);
+        const distance = haversineMeters(Number(campusConfig.lat), Number(campusConfig.lng), lat, lng);
+
+        if (accuracy > maxAcc) {
+          verifyState = { ok: false, lat, lng, accuracy, distance, reason: `Failed: Low GPS accuracy (±${accuracy}m > ±${maxAcc}m).` };
+          setVerifyBadge(false, 'Low GPS');
           document.getElementById('my-gps-line').textContent = verifyState.reason;
-          if (showMsg) setStaffAlert('ok', verifyState.reason);
+          if (showMsg) setStaffAlert('fail', verifyState.reason);
+          return;
+        }
+
+        if (distance > maxRad) {
+          verifyState = { ok: false, lat, lng, accuracy, distance, reason: `Failed: Outside campus (${distance}m > ${maxRad}m limit).` };
+          setVerifyBadge(false, 'Outside Zone');
+          document.getElementById('my-gps-line').textContent = verifyState.reason;
+          if (showMsg) setStaffAlert('fail', verifyState.reason);
+          return;
+        }
+
+        verifyState = {
+          ok: true,
+          lat, lng, accuracy, distance,
+          reason: `Verified: ${distance}m inside ${maxRad}m campus (±${accuracy}m)`
+        };
+        setVerifyBadge(true, 'Verified');
+        document.getElementById('my-gps-line').textContent = verifyState.reason;
+        if (showMsg) setStaffAlert('ok', verifyState.reason);
+      };
+
+      // 1st try: high accuracy (GPS). 2nd try: network/low accuracy fallback.
+      navigator.geolocation.getCurrentPosition(
+        onGotPosition,
+        err1 => {
+          if (err1 && err1.code === 1) { showFail(gpsErrorText(err1)); return; }
+          document.getElementById('my-gps-line').textContent = 'GPS slow hai, network location try ho raha hai...';
+          navigator.geolocation.getCurrentPosition(
+            onGotPosition,
+            err2 => showFail(gpsErrorText(err2)),
+            { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 }
+          );
         },
-        err => {
-          const msg = err.code === 1
-            ? 'Failed: Location permission denied.'
-            : 'Failed: Unable to fetch live GPS coordinates.';
-          verifyState = { ok: false, reason: msg };
-          setVerifyBadge(false, 'Failed');
-          document.getElementById('my-gps-line').textContent = msg;
-          if (showMsg) setStaffAlert('fail', msg);
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     }
 
