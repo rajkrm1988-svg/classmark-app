@@ -30,7 +30,16 @@
       inset: 0;
       z-index: 9999;
       background: #070b08;
-      transition: opacity 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease;
+    }
+
+    #splash-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
 
     .app-shell {
@@ -90,8 +99,10 @@
 </head>
 <body>
 
-  <!-- Clean Splash Screen (No Logo / No Icon) -->
-  <div id="splash-screen"></div>
+  <!-- Full-Screen Splash Screen -->
+  <div id="splash-screen">
+    <img src="splash.png" alt="Nowtab ClassMARK" />
+  </div>
 
   <div class="app-shell">
 
@@ -172,27 +183,134 @@
         </div>
       </header>
 
-      <!-- TAB 1: CLASSES (1st to 10th) -->
+      <!-- TAB 1: HOME HUB (STAFF ATTENDANCE CARD + STUDENTS ATTENDANCE CARD) -->
       <div id="tab-classes" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-3.5 pb-28">
-        <div class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-4 text-white mb-4 shadow-md shadow-emerald-600/20 flex items-center justify-between">
-          <div>
-            <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">Today's Progress</p>
-            <h3 class="text-xl font-extrabold mt-0.5"><span id="marked-count-stat">0</span> / 10 Classes</h3>
-            <p class="text-[11px] text-emerald-100 mt-0.5" id="today-date-readable">Ready to mark attendance</p>
+
+        <!-- Home Cards shown right after PIN unlock -->
+        <div id="home-cards-view" class="space-y-3 mb-4">
+          <button type="button" onclick="openStaffAttendanceCard()"
+            class="tap-scale w-full text-left bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-md shadow-emerald-700/20 flex items-center justify-between">
+            <div>
+              <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full mb-1">Staff</span>
+              <h3 class="text-base font-extrabold">Staff Attendance</h3>
+              <p class="text-[11px] text-emerald-100 mt-0.5">Select name, verify &amp; submit · My monthly report</p>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/>
+              </svg>
+            </div>
+          </button>
+
+          <button type="button" onclick="openStudentsAttendanceCard()"
+            class="tap-scale w-full text-left bg-white border-2 border-emerald-300 hover:border-emerald-500 text-slate-900 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+            <div>
+              <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full mb-1">Classroom</span>
+              <h3 class="text-base font-extrabold text-emerald-950">Students Attendance</h3>
+              <p class="text-[11px] text-slate-600 mt-0.5">Classes 1st – 10th direct attendance flow</p>
+            </div>
+            <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/>
+              </svg>
+            </div>
+          </button>
+        </div>
+
+        <!-- Staff Attendance Panel (Only selected teacher's details & own monthly report) -->
+        <div id="staff-panel" class="hidden space-y-3 mb-4">
+          <div class="flex items-center justify-between">
+            <button type="button" onclick="showHomeCards()" class="tap-scale text-xs font-bold text-emerald-800 bg-emerald-100 px-3 py-1.5 rounded-xl">
+              ← Home Cards
+            </button>
+            <span id="staff-verify-badge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Unverified</span>
           </div>
-          <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center">
-            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
-            </svg>
+
+          <div class="bg-white rounded-2xl p-3.5 border border-emerald-200/80 shadow-sm space-y-3">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-800 mb-1">Select Your Name</label>
+              <select id="staff-name-select" onchange="onStaffIdentityChanged()"
+                class="w-full bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-600">
+              </select>
+            </div>
+
+            <!-- Selected Teacher's Own Previous Details -->
+            <div class="bg-emerald-50/60 border border-emerald-200/70 rounded-xl p-3 text-xs space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-emerald-900">My Previous Details</span>
+                <span id="my-staff-id-tag" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">ID: —</span>
+              </div>
+              <div class="text-[11px] text-slate-700 font-semibold" id="my-prev-summary">Loading your previous records...</div>
+              <div class="text-[11px] text-slate-600" id="my-gps-line">GPS: Checking...</div>
+            </div>
+
+            <div id="staff-result-alert" class="hidden rounded-xl px-3 py-2 text-xs font-bold"></div>
+
+            <div class="flex gap-2">
+              <button type="button" onclick="checkStaffVerification(true)"
+                class="tap-scale flex-1 bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs py-2.5 rounded-xl">
+                Verify GPS
+              </button>
+              <button type="button" onclick="submitStaffAttendance()"
+                class="tap-scale flex-[2] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 rounded-xl shadow-sm">
+                Submit Attendance
+              </button>
+            </div>
+          </div>
+
+          <!-- Selected Teacher's Own Monthly Report -->
+          <div class="bg-white rounded-2xl p-3.5 border border-emerald-200/80 shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-extrabold text-slate-800">My Monthly Report</h4>
+                <p class="text-[10px] text-slate-500 font-semibold">Only your personal attendance records are shown</p>
+              </div>
+              <input type="month" id="my-report-month" onchange="renderMyPersonalReport()"
+                class="text-[11px] font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 focus:outline-none focus:border-emerald-600" />
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+                <p class="text-[10px] font-bold text-emerald-700">Present</p>
+                <p id="my-month-present" class="text-base font-extrabold text-emerald-800">0</p>
+              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-2">
+                <p class="text-[10px] font-bold text-amber-700">Late</p>
+                <p id="my-month-late" class="text-base font-extrabold text-amber-800">0</p>
+              </div>
+              <div class="bg-sky-50 border border-sky-200 rounded-xl p-2">
+                <p class="text-[10px] font-bold text-sky-700">Leave</p>
+                <p id="my-month-leave" class="text-base font-extrabold text-sky-800">0</p>
+              </div>
+            </div>
+
+            <div id="my-personal-history-list" class="space-y-1.5 max-h-44 overflow-y-auto no-scrollbar"></div>
           </div>
         </div>
 
-        <div class="flex items-center justify-between mb-2.5">
-          <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Classes 1st – 10th</h4>
-          <span class="text-[11px] font-semibold text-emerald-700">Tap card to mark</span>
-        </div>
+        <!-- Original Students Attendance Grid Container (Classes 1st - 10th) -->
+        <div id="original-classes-container">
+          <div class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-2xl p-4 text-white mb-4 shadow-md shadow-emerald-600/20 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">Today's Progress</p>
+              <h3 class="text-xl font-extrabold mt-0.5"><span id="marked-count-stat">0</span> / 10 Classes</h3>
+              <p class="text-[11px] text-emerald-100 mt-0.5" id="today-date-readable">Ready to mark attendance</p>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
+              </svg>
+            </div>
+          </div>
 
-        <div id="class-grid" class="grid grid-cols-2 gap-3"></div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Classes 1st – 10th</h4>
+            <span class="text-[11px] font-semibold text-emerald-700">Tap card to mark</span>
+          </div>
+
+          <div id="class-grid" class="grid grid-cols-2 gap-3"></div>
+        </div>
       </div>
 
       <!-- TAB 2: STUDENTS ROSTER -->
@@ -459,21 +577,49 @@
       ]
     };
 
+    const DEFAULT_STAFF = [
+      { id: 'TCH01', name: 'Rajesh Sharma', role: 'Senior Teacher', active: true, deviceId: '' },
+      { id: 'TCH02', name: 'Amit Sharma', role: 'Maths Teacher', active: true, deviceId: '' },
+      { id: 'TCH03', name: 'Sunita Kumari', role: 'Science Teacher', active: true, deviceId: '' },
+      { id: 'TCH04', name: 'Pooja Singh', role: 'English Teacher', active: true, deviceId: '' }
+    ];
+
+    const DEFAULT_CAMPUS = { lat: 24.4828, lng: 86.6954, radiusMeters: 50, cutoffTime: '09:00', maxAccuracyMeters: 65 };
     const STORAGE_KEY = 'classmark_firebase_v1';
+    const DEVICE_KEY = 'classmark_device_id_v1';
+
     let appState = loadState();
     let enteredPin = '';
     let activeClassId = null;
     let currentAttendanceMap = {};
 
+    let staffList = [...DEFAULT_STAFF];
+    let staffAttendanceMap = {};
+    let campusConfig = { ...DEFAULT_CAMPUS };
+    let verifyState = { ok: false, reason: 'Click Verify GPS or select teacher', distance: null, accuracy: null, lat: null, lng: null };
+
+    function getDeviceId() {
+      try {
+        let id = localStorage.getItem(DEVICE_KEY);
+        if (!id) {
+          id = 'DEV-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+          localStorage.setItem(DEVICE_KEY, id);
+        }
+        return id;
+      } catch (e) {
+        return 'DEV-WEB';
+      }
+    }
+
     function hideSplashScreen() {
       const splash = document.getElementById('splash-screen');
       if (!splash) return;
       splash.style.opacity = '0';
-      setTimeout(() => splash.remove(), 320);
+      setTimeout(() => splash.remove(), 360);
     }
 
     window.addEventListener('load', () => {
-      setTimeout(hideSplashScreen, 1100);
+      setTimeout(hideSplashScreen, 1500);
     });
 
     function loadState() {
@@ -501,6 +647,9 @@
           body: JSON.stringify({
             students: appState.students,
             records: appState.records,
+            staff: staffList,
+            staffAttendance: staffAttendanceMap,
+            campusConfig,
             updatedBy: appState.teacherName,
             updatedAt: Date.now()
           })
@@ -515,11 +664,16 @@
         const res = await fetch(`${FIREBASE_DB_URL}${SYNC_PATH}.json`);
         if (!res.ok) return;
         const data = await res.json();
-        if (data && data.students) {
-          appState.students = data.students;
+        if (data) {
+          if (data.students) appState.students = data.students;
           if (data.records) appState.records = data.records;
+          if (Array.isArray(data.staff) && data.staff.length) staffList = data.staff;
+          if (data.staffAttendance && typeof data.staffAttendance === 'object') staffAttendanceMap = data.staffAttendance;
+          if (data.campusConfig && typeof data.campusConfig === 'object') campusConfig = { ...DEFAULT_CAMPUS, ...data.campusConfig };
           saveLocalState();
           renderMainTabs();
+          populateStaffDropdown();
+          renderMyPersonalReport();
         }
       } catch (err) {
         // Ignore offline error
@@ -527,8 +681,11 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const today = new Date().toISOString().split('T')[0];
+      const now = new Date();
+      const today = now.toISOString().split('T')[0];
+      const monthStr = today.slice(0, 7);
       document.getElementById('attendance-date').value = today;
+      document.getElementById('my-report-month').value = monthStr;
       document.getElementById('teacher-name-input').value = appState.teacherName;
       document.getElementById('settings-teacher-name').value = appState.teacherName;
 
@@ -540,6 +697,8 @@
         select.appendChild(opt);
       });
 
+      populateStaffDropdown();
+      renderMyPersonalReport();
       pullFromFirebase();
     });
 
@@ -594,6 +753,32 @@
       });
     }
 
+    function showHomeCards() {
+      document.getElementById('home-cards-view').classList.remove('hidden');
+      document.getElementById('staff-panel').classList.add('hidden');
+      document.getElementById('original-classes-container').classList.add('hidden');
+      document.getElementById('topbar-title').textContent = 'ClassMark Home';
+    }
+
+    function openStaffAttendanceCard() {
+      document.getElementById('home-cards-view').classList.add('hidden');
+      document.getElementById('original-classes-container').classList.add('hidden');
+      document.getElementById('staff-panel').classList.remove('hidden');
+      document.getElementById('topbar-title').textContent = 'Staff Attendance';
+      populateStaffDropdown();
+      renderMyPersonalReport();
+      checkStaffVerification(false);
+    }
+
+    // Direct flow into original Classes 1st-10th grid with zero changes to student attendance flow
+    function openStudentsAttendanceCard() {
+      document.getElementById('home-cards-view').classList.add('hidden');
+      document.getElementById('staff-panel').classList.add('hidden');
+      document.getElementById('original-classes-container').classList.remove('hidden');
+      document.getElementById('topbar-title').textContent = 'Select Class';
+      renderClassGrid();
+    }
+
     function unlockApp() {
       enteredPin = '';
       updatePinDots(false);
@@ -601,6 +786,7 @@
       renderMainTabs();
       pullFromFirebase();
       document.getElementById('screen-login').classList.add('hidden-screen');
+      showHomeCards();
       document.getElementById('screen-main').classList.remove('hidden-screen');
     }
 
@@ -635,11 +821,11 @@
         }
       });
 
-      const titles = { classes: 'Select Class', students: 'Students Roster', settings: 'App Settings' };
+      const titles = { classes: 'ClassMark Home', students: 'Students Roster', settings: 'App Settings' };
       document.getElementById('topbar-title').textContent = titles[tab];
 
+      if (tab === 'classes') showHomeCards();
       if (tab === 'students') renderManageStudents();
-      if (tab === 'classes') renderClassGrid();
     }
 
     function renderMainTabs() {
@@ -647,6 +833,282 @@
       renderManageStudents();
     }
 
+    // ==================== STAFF PRIVACY-ISOLATED FLOW ====================
+    function populateStaffDropdown() {
+      const sel = document.getElementById('staff-name-select');
+      if (!sel) return;
+      const names = new Set(DEFAULT_STAFF.map(s => s.name));
+      staffList.forEach(s => { if (s && s.name) names.add(s.name); });
+      if (appState.teacherName) names.add(appState.teacherName);
+
+      const desired = sel.value || appState.teacherName || 'Rajesh Sharma';
+      sel.innerHTML = Array.from(names).map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join('');
+      if (Array.from(sel.options).some(o => o.value === desired)) {
+        sel.value = desired;
+      }
+    }
+
+    function getSelectedStaffProfile() {
+      const sel = document.getElementById('staff-name-select');
+      const name = (sel?.value || appState.teacherName || '').trim();
+      const matched = staffList.find(s => String(s.name || '').trim().toLowerCase() === name.toLowerCase());
+      const staffId = matched?.id || name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 12) || 'TCH';
+      return {
+        id: staffId,
+        name,
+        role: matched?.role || 'Teacher',
+        active: matched?.active !== false,
+        deviceId: matched?.deviceId || ''
+      };
+    }
+
+    function onStaffIdentityChanged() {
+      const prof = getSelectedStaffProfile();
+      if (prof.name) {
+        appState.teacherName = prof.name;
+        saveLocalState();
+        syncTeacherHeader();
+      }
+      renderMyPersonalReport();
+      checkStaffVerification(false);
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371e3;
+      const r = d => (d * Math.PI) / 180;
+      const dLat = r(lat2 - lat1);
+      const dLon = r(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function setStaffAlert(kind, msg) {
+      const box = document.getElementById('staff-result-alert');
+      if (!box) return;
+      if (!msg) {
+        box.className = 'hidden rounded-xl px-3 py-2 text-xs font-bold';
+        box.textContent = '';
+        return;
+      }
+      box.className = kind === 'ok'
+        ? 'rounded-xl px-3 py-2 text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-300'
+        : 'rounded-xl px-3 py-2 text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300';
+      box.textContent = msg;
+    }
+
+    function setVerifyBadge(ok, label) {
+      const badge = document.getElementById('staff-verify-badge');
+      if (!badge) return;
+      badge.className = ok
+        ? 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800'
+        : 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700';
+      badge.textContent = label || (ok ? 'Verified' : 'Failed');
+    }
+
+    function checkStaffVerification(showMsg) {
+      const prof = getSelectedStaffProfile();
+      const myDev = getDeviceId();
+      const maxRad = Number(campusConfig.radiusMeters) || 50;
+      const maxAcc = Number(campusConfig.maxAccuracyMeters) || 65;
+
+      if (!prof.name) {
+        verifyState = { ok: false, reason: 'Failed: Please select your teacher name.' };
+        setVerifyBadge(false, 'Failed');
+        document.getElementById('my-gps-line').textContent = verifyState.reason;
+        if (showMsg) setStaffAlert('fail', verifyState.reason);
+        return;
+      }
+
+      if (!prof.active) {
+        verifyState = { ok: false, reason: 'Failed: Your staff profile is inactive.' };
+        setVerifyBadge(false, 'Failed');
+        document.getElementById('my-gps-line').textContent = verifyState.reason;
+        if (showMsg) setStaffAlert('fail', verifyState.reason);
+        return;
+      }
+
+      if (prof.deviceId && prof.deviceId !== myDev) {
+        verifyState = { ok: false, reason: `Failed: Device mismatch (registered device ${prof.deviceId}).` };
+        setVerifyBadge(false, 'Device Mismatch');
+        document.getElementById('my-gps-line').textContent = verifyState.reason;
+        if (showMsg) setStaffAlert('fail', verifyState.reason);
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        verifyState = { ok: false, reason: 'Failed: GPS not supported on this device.' };
+        setVerifyBadge(false, 'No GPS');
+        document.getElementById('my-gps-line').textContent = verifyState.reason;
+        if (showMsg) setStaffAlert('fail', verifyState.reason);
+        return;
+      }
+
+      document.getElementById('my-gps-line').textContent = 'Checking live GPS location...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const accuracy = Math.round(pos.coords.accuracy);
+          const distance = haversineMeters(Number(campusConfig.lat), Number(campusConfig.lng), lat, lng);
+
+          if (accuracy > maxAcc) {
+            verifyState = { ok: false, lat, lng, accuracy, distance, reason: `Failed: Low GPS accuracy (±${accuracy}m > ±${maxAcc}m).` };
+            setVerifyBadge(false, 'Low GPS');
+            document.getElementById('my-gps-line').textContent = verifyState.reason;
+            if (showMsg) setStaffAlert('fail', verifyState.reason);
+            return;
+          }
+
+          if (distance > maxRad) {
+            verifyState = { ok: false, lat, lng, accuracy, distance, reason: `Failed: Outside campus (${distance}m > ${maxRad}m limit).` };
+            setVerifyBadge(false, 'Outside Zone');
+            document.getElementById('my-gps-line').textContent = verifyState.reason;
+            if (showMsg) setStaffAlert('fail', verifyState.reason);
+            return;
+          }
+
+          verifyState = {
+            ok: true,
+            lat, lng, accuracy, distance,
+            reason: `Verified: ${distance}m inside ${maxRad}m campus (±${accuracy}m)`
+          };
+          setVerifyBadge(true, 'Verified');
+          document.getElementById('my-gps-line').textContent = verifyState.reason;
+          if (showMsg) setStaffAlert('ok', verifyState.reason);
+        },
+        err => {
+          const msg = err.code === 1
+            ? 'Failed: Location permission denied.'
+            : 'Failed: Unable to fetch live GPS coordinates.';
+          verifyState = { ok: false, reason: msg };
+          setVerifyBadge(false, 'Failed');
+          document.getElementById('my-gps-line').textContent = msg;
+          if (showMsg) setStaffAlert('fail', msg);
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    }
+
+    function isRecordForSelectedTeacher(rec, prof) {
+      if (!rec || !prof || !prof.name) return false;
+      const byId = rec.staffId && String(rec.staffId).trim().toLowerCase() === String(prof.id).trim().toLowerCase();
+      const byName = rec.name && String(rec.name).trim().toLowerCase() === String(prof.name).trim().toLowerCase();
+      return Boolean(byId || byName);
+    }
+
+    function renderMyPersonalReport() {
+      const prof = getSelectedStaffProfile();
+      const monthVal = document.getElementById('my-report-month')?.value || new Date().toISOString().slice(0, 7);
+      document.getElementById('my-staff-id-tag').textContent = `ID: ${prof.id || '—'}`;
+
+      // Filter strictly to ONLY the selected teacher's own records; other staff data is never rendered
+      const ownAll = Object.values(staffAttendanceMap || {})
+        .filter(rec => isRecordForSelectedTeacher(rec, prof))
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+      if (!ownAll.length) {
+        document.getElementById('my-prev-summary').textContent = `${prof.name || 'Teacher'} (${prof.role}) · No previous attendance yet.`;
+      } else {
+        const latest = ownAll[0];
+        document.getElementById('my-prev-summary').textContent =
+          `Last Punch: ${latest.date} at ${latest.time || '—'} (${latest.status}) · Total Logs: ${ownAll.length}`;
+      }
+
+      const monthLogs = ownAll.filter(rec => String(rec.date || '').startsWith(monthVal));
+      const pCount = monthLogs.filter(r => r.status === 'Present').length;
+      const lCount = monthLogs.filter(r => r.status === 'Late').length;
+      const lvCount = monthLogs.filter(r => r.status === 'Leave').length;
+
+      document.getElementById('my-month-present').textContent = pCount;
+      document.getElementById('my-month-late').textContent = lCount;
+      document.getElementById('my-month-leave').textContent = lvCount;
+
+      const listEl = document.getElementById('my-personal-history-list');
+      if (!monthLogs.length) {
+        listEl.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-2">No personal attendance in ${monthVal}.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = monthLogs.map(r => {
+        const cls = r.status === 'Present'
+          ? 'bg-emerald-100 text-emerald-800'
+          : r.status === 'Late'
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-sky-100 text-sky-800';
+        const distInfo = r.distanceMeters != null ? `${r.distanceMeters}m` : 'Recorded';
+        return `
+          <div class="flex items-center justify-between bg-emerald-50/50 border border-emerald-200/60 rounded-xl px-3 py-2 text-xs">
+            <div>
+              <p class="font-bold text-slate-800">${r.date} · ${r.time || '—'}</p>
+              <p class="text-[10px] text-slate-500 font-semibold">${distInfo}</p>
+            </div>
+            <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${cls}">${r.status}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function submitStaffAttendance() {
+      const prof = getSelectedStaffProfile();
+      if (!prof.name) {
+        setStaffAlert('fail', 'Attendance Failed: Please select your name first.');
+        return;
+      }
+
+      if (!verifyState.ok) {
+        setStaffAlert('fail', `Attendance Failed! ${verifyState.reason || 'Verification not complete.'}`);
+        return;
+      }
+
+      const now = new Date();
+      const date = document.getElementById('attendance-date')?.value || now.toISOString().split('T')[0];
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const status = (campusConfig.cutoffTime && timeStr > campusConfig.cutoffTime) ? 'Late' : 'Present';
+
+      const myDev = getDeviceId();
+      if (!prof.deviceId) {
+        const idx = staffList.findIndex(s => String(s.name).toLowerCase() === prof.name.toLowerCase());
+        if (idx >= 0) staffList[idx].deviceId = myDev;
+      }
+
+      const key = `${date}_${prof.id}`;
+      const record = {
+        staffId: prof.id,
+        name: prof.name,
+        date,
+        time: timeStr,
+        lat: verifyState.lat,
+        lng: verifyState.lng,
+        distanceMeters: verifyState.distance,
+        accuracy: verifyState.accuracy,
+        deviceId: myDev,
+        status,
+        verified: true,
+        source: 'classmark-apk'
+      };
+
+      staffAttendanceMap[key] = record;
+
+      try {
+        await fetch(`${FIREBASE_DB_URL}${SYNC_PATH}/staffAttendance/${key}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(record)
+        });
+        await fetch(`${FIREBASE_DB_URL}${SYNC_PATH}/staff.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(staffList)
+        });
+        setStaffAlert('ok', `Attendance Submitted: ${prof.name} marked ${status} at ${timeStr}.`);
+      } catch (e) {
+        setStaffAlert('ok', `Saved Locally: ${prof.name} marked ${status} at ${timeStr}.`);
+      }
+
+      renderMyPersonalReport();
+    }
+
+    // ==================== ORIGINAL STUDENT ATTENDANCE FLOW ====================
     function renderClassGrid() {
       const date = document.getElementById('attendance-date').value;
       const grid = document.getElementById('class-grid');
