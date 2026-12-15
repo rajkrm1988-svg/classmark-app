@@ -83,6 +83,11 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
 .s-a{background:#fff1f2;border-color:#fecdd3;color:#be123c}
 .btn:disabled{opacity:.6}
+.rbar{height:10px;background:#e2f5ea;border-radius:99px;overflow:hidden;margin:12px 0 10px}
+.rbar i{display:block;height:100%;width:0;background:var(--g);border-radius:99px;transition:width .5s}
+.rbar.out i{background:var(--rd)}
+.rbar.srch i{width:35%;animation:slide 1.1s infinite ease-in-out}
+@keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
 </style>
 </head>
 <body>
@@ -119,6 +124,11 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
       <div class="card tcard">
         <div class="row" style="gap:12px"><div class="av" id="t-av">—</div><div style="min-width:0"><b id="t-name" style="font-size:15px;display:block">—</b><span id="t-role" class="mini"></span></div><span id="t-id" class="tag ok" style="flex:none;text-align:center">—</span></div>
         <div class="tgrid"><div><small>Today</small><b id="t-today">—</b></div><div><small>Last attendance</small><b id="t-last">—</b></div></div>
+      </div>
+      <div id="rcard" class="card hide">
+        <div class="row sp"><b style="font-size:13px">Campus Range</b><span id="r-state" class="tag" style="flex:none">—</span></div>
+        <div id="r-bar" class="rbar"><i id="r-fill"></i></div>
+        <div class="row sp mini" style="font-size:12px"><span>Your distance: <b id="r-dist" style="color:var(--tx)">—</b></span><span>Allowed range: <b id="r-allow" style="color:var(--tx)">—</b></span></div>
       </div>
       <button id="sbtn" class="btn p w" style="margin-bottom:12px" onclick="submitStaffAttendance()">Submit Attendance</button>
       <div class="card">
@@ -240,7 +250,7 @@ function updatePin(){const v=$('newpin').value.trim();if(/^\d{4}$/.test(v)){app.
 const TITLES={home:'ClassMark Home',staff:'Staff Attendance',classes:'Select Class',roster:'Students Roster',settings:'App Settings'};
 function go(name){['home','staff','classes','roster','settings'].forEach(s=>$('sec-'+s).classList.toggle('hide',s!==name));
   $('ttl').textContent=TITLES[name];$('hl').classList.toggle('hide',name==='staff');$('hback').classList.toggle('hide',name!=='staff');$('adate').classList.toggle('hide',name==='staff');['home','roster','settings'].forEach(n=>$('n-'+n).classList.toggle('on',n===name||(n==='home'&&(name==='staff'||name==='classes'))));
-  if(name==='staff'){fillStaff();renderMyReport()}
+  if(name==='staff'){$('rcard').classList.add('hide');fillStaff();renderMyReport()}
   if(name==='classes')renderClassGrid();if(name==='roster')renderRoster()}
 
 /* ---------- Staff identity (sirf Firebase staff list se) ---------- */
@@ -252,7 +262,7 @@ function fillStaff(){const sel=$('staff-sel');const act=staffList.filter(s=>s&&s
   if([...sel.options].some(o=>o.value===want))sel.value=want}
 function profile(){const id=$('staff-sel').value||'';const m=staffList.find(s=>s&&s.id===id);
   return m?{id:m.id,name:m.name,role:m.role||'Teacher',active:m.active!==false,deviceId:m.deviceId||''}:{id:'',name:'',role:'Teacher',active:false,deviceId:''}}
-function onStaffChanged(){const p=profile();if(p.id){app.teacherName=p.name;app.staffId=p.id;saveApp();syncHeader()}renderMyReport()}
+function onStaffChanged(){$('rcard').classList.add('hide');const p=profile();if(p.id){app.teacherName=p.name;app.staffId=p.id;saveApp();syncHeader()}renderMyReport()}
 /* ---------- Notifications ---------- */
 let snackT=null;
 function snack(msg,sticky){const e=$('snack');e.textContent=msg;e.classList.add('show');clearTimeout(snackT);if(!sticky)snackT=setTimeout(()=>e.classList.remove('show'),4000)}
@@ -278,6 +288,13 @@ function getBestPosition(){return new Promise(resolve=>{
     e=>{lastErr=e;if(e&&e.code===1)finish()},{enableHighAccuracy:true,timeout:WAIT,maximumAge:0});
   tm=setTimeout(finish,WAIT)})}
 
+function rangeUI(state,dist,rad){const c=$('rcard');c.classList.remove('hide');
+  $('r-allow').textContent=rad+' m';$('r-dist').textContent=dist==null?'Searching…':dist+' m';
+  const t=$('r-state');t.className='tag '+(state==='in'?'ok':state==='search'?'':'bad');
+  t.textContent={search:'Searching…',in:'Within range',out:'Outside range',low:'Low accuracy'}[state];
+  $('r-bar').className='rbar'+(state==='search'?' srch':state==='in'?'':' out');
+  $('r-fill').style.width=state==='search'?'':Math.min(100,Math.round(dist/rad*100))+'%'}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function verifyLocation(){
   const p=profile();
   if(!staffList.length)return{ok:false,msg:'Staff list unavailable. Please connect to the internet and tap Sync.'};
@@ -286,13 +303,14 @@ async function verifyLocation(){
   if(!campus)return{ok:false,msg:'Campus settings are not synchronised. Please connect to the internet and tap Sync.'};
   if(p.deviceId&&p.deviceId!==deviceId())return{ok:false,msg:'This device is not registered for the selected profile. Please contact the administrator.'};
   const maxRad=Number(campus.radiusMeters)||500,maxAcc=Number(campus.maxAccuracyMeters)||100;
-  snack('Verifying your location…',true);
+  rangeUI('search',null,maxRad);snack('Searching for GPS location…',true);
   const r=await getBestPosition();
-  if(r.err)return r.err.code===-1?{ok:false,silent:true}:{ok:false,msg:gpsMsg(r.err)};
+  if(r.err){if(r.err.code!==-1)$('rcard').classList.add('hide');return r.err.code===-1?{ok:false,silent:true}:{ok:false,msg:gpsMsg(r.err)}}
   const c=r.pos.coords,lat=c.latitude,lng=c.longitude,acc=Math.round(c.accuracy);
   const dist=hav(Number(campus.lat),Number(campus.lng),lat,lng),eff=Math.max(0,dist-Math.min(acc,100)),sure=dist+acc<=maxRad;
-  if(!sure&&acc>maxAcc)return{ok:false,msg:'Location accuracy is too low. Please move to an open area and try again.'};
-  if(!sure&&eff>maxRad)return{ok:false,msg:'You are outside the campus boundary. Attendance cannot be marked.'};
+  if(!sure&&acc>maxAcc){rangeUI('low',dist,maxRad);return{ok:false,msg:'Location accuracy is too low. Please move to an open area and try again.'}}
+  if(!sure&&eff>maxRad){rangeUI('out',dist,maxRad);return{ok:false,msg:'You are outside the campus boundary. Attendance cannot be marked.'}}
+  rangeUI('in',dist,maxRad);
   return{ok:true,lat,lng,accuracy:acc,distance:dist}}
 
 /* ---------- Staff submit ---------- */
@@ -307,6 +325,7 @@ async function submitStaffAttendance(){
     if(ex){snack('Your attendance for today has already been recorded.');renderMyReport();return}
     const v=await verifyLocation();
     if(!v.ok){if(!v.silent)snack(v.msg);return}
+    snack('Location verified. Recording your attendance…',true);await sleep(1600);
     const t=new Date(),time=`${pad2(t.getHours())}:${pad2(t.getMinutes())}`,status=(campus.cutoffTime&&time>campus.cutoffTime)?'Late':'Present',dev=deviceId();
     const rec={staffId:p.id,name:p.name,date,time,lat:v.lat,lng:v.lng,distanceMeters:v.distance,accuracy:v.accuracy,deviceId:dev,status,verified:true,source:'classmark-apk'};
     if(!p.deviceId)await bindDevice(p.id,dev);
