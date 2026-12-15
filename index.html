@@ -247,8 +247,9 @@ function checkStaffVerification(showMsg){return new Promise(resolve=>{
     if(c===3)return'Failed [code 3]: GPS timeout. Khuli jagah jao aur dobara Verify GPS dabao.';return'Failed [code '+(c??'?')+']: '+((e&&e.message)||'Unable to fetch GPS')};
   const evaluate=pos=>{const lat=pos.coords.latitude,lng=pos.coords.longitude,acc=Math.round(pos.coords.accuracy);
     const dist=hav(Number(campus.lat),Number(campus.lng),lat,lng),eff=Math.max(0,dist-Math.min(acc,100));
-    if(acc>maxAcc)return fail(`Failed: Low GPS accuracy (±${acc}m > ±${maxAcc}m). Khuli jagah jao.`,'Low GPS');
-    if(eff>maxRad)return fail(`Failed: Outside campus (${dist}m door, limit ${maxRad}m).`,'Outside Zone');
+    const sure=dist+acc<=maxRad;   // poora accuracy circle campus ke andar = galti ke baad bhi andar hi ho
+    if(!sure&&acc>maxAcc)return fail(`Failed: Low GPS accuracy (±${acc}m > ±${maxAcc}m). Khuli jagah jao aur phone mein Location "High accuracy / Precise" ON rakho.`,'Low GPS');
+    if(!sure&&eff>maxRad)return fail(`Failed: Outside campus (${dist}m door, limit ${maxRad}m).`,'Outside Zone');
     verify={ok:true,lat,lng,accuracy:acc,distance:dist,reason:`Verified: ${dist}m from campus (±${acc}m)`,at:Date.now()};
     badge(true,'Verified');line.textContent=verify.reason;if(showMsg)sAlert('ok',verify.reason);resolve(true)};
   line.textContent='Checking live GPS location...';
