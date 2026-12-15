@@ -149,6 +149,7 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
 </div>
 
 <script>
+const VER='v2.1';
 const FIREBASE_DB_URL='https://school-attendance-fadd1-default-rtdb.firebaseio.com';
 const SYNC_PATH='/nowtab_school_demo';
 const KEY='classmark_firebase_v1',DEVK='classmark_device_id_v1',CACHE='classmark_cache_v2',QUE='classmark_queue_v2';
@@ -206,7 +207,7 @@ function pressPin(d){if(pin.length>=4)return;pin+=d;dots(false);if(pin.length===
 function backPin(){pin=pin.slice(0,-1);$('pin-err').textContent='';dots(false)}
 function unlock(){syncHeader();go('home');$('s-login').classList.add('hide');$('s-main').classList.remove('hide');pullFromFirebase()}
 function lockApp(){$('s-main').classList.add('hide');$('s-login').classList.remove('hide')}
-function syncHeader(){$('sub').textContent=`${app.teacherName||'Teacher'} · Firebase Sync`}
+function syncHeader(){$('sub').textContent=`${app.teacherName||'Teacher'} · Sync · ${VER}`}
 function updatePin(){const v=$('newpin').value.trim();if(/^\d{4}$/.test(v)){app.pin=v;saveApp();$('newpin').value='';$('pinmsg').classList.remove('hide');setTimeout(()=>$('pinmsg').classList.add('hide'),2500)}}
 
 /* ---------- Navigation ---------- */
@@ -247,9 +248,10 @@ function checkStaffVerification(showMsg){return new Promise(resolve=>{
     if(c===3)return'Failed [code 3]: GPS timeout. Khuli jagah jao aur dobara Verify GPS dabao.';return'Failed [code '+(c??'?')+']: '+((e&&e.message)||'Unable to fetch GPS')};
   const evaluate=pos=>{const lat=pos.coords.latitude,lng=pos.coords.longitude,acc=Math.round(pos.coords.accuracy);
     const dist=hav(Number(campus.lat),Number(campus.lng),lat,lng),eff=Math.max(0,dist-Math.min(acc,100));
+    const info=` [doori ${dist}m, accuracy ±${acc}m | radius ${maxRad}m, limit ±${maxAcc}m | ${VER}]`;
     const sure=dist+acc<=maxRad;   // poora accuracy circle campus ke andar = galti ke baad bhi andar hi ho
-    if(!sure&&acc>maxAcc)return fail(`Failed: Low GPS accuracy (±${acc}m > ±${maxAcc}m). Khuli jagah jao aur phone mein Location "High accuracy / Precise" ON rakho.`,'Low GPS');
-    if(!sure&&eff>maxRad)return fail(`Failed: Outside campus (${dist}m door, limit ${maxRad}m).`,'Outside Zone');
+    if(!sure&&acc>maxAcc)return fail(`Failed: Low GPS accuracy (±${acc}m > ±${maxAcc}m). Khuli jagah jao aur phone mein Location "High accuracy / Precise" ON rakho.${info}`,'Low GPS');
+    if(!sure&&eff>maxRad)return fail(`Failed: Outside campus (${dist}m door, limit ${maxRad}m).${info}`,'Outside Zone');
     verify={ok:true,lat,lng,accuracy:acc,distance:dist,reason:`Verified: ${dist}m from campus (±${acc}m)`,at:Date.now()};
     badge(true,'Verified');line.textContent=verify.reason;if(showMsg)sAlert('ok',verify.reason);resolve(true)};
   line.textContent='Checking live GPS location...';
