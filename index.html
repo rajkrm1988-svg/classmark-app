@@ -318,14 +318,14 @@ async function verifyLocation(){
 async function bindDevice(id,dev){const k=staffKey[id];if(k==null)return;
   try{const cur=await(await fb(`/staff/${k}/deviceId`,'GET')).json();if(!cur){await fb(`/staff/${k}/deviceId`,'PUT',dev);const i=staffList.findIndex(s=>s&&s.id===id);if(i>=0)staffList[i].deviceId=dev}}catch(e){}}
 let pendingFix=null;
-function clearPending(){pendingFix=null;const c=$('cbtn');if(c)c.classList.add('hide')}
+function clearPending(){pendingFix=null;$('cbtn').classList.add('hide');$('sbtn').classList.remove('hide')}
 async function submitStaffAttendance(){
   if(window.__busy)return;window.__busy=true;clearPending();const btn=$('sbtn');btn.disabled=true;btn.textContent='Verifying…';
   try{const p=profile();
     if(!p.id){snack(staffList.length?'Please select your name to continue.':'Staff list unavailable. Please connect to the internet and tap Sync.');return}
     const v=await verifyLocation();
     if(!v.ok){if(!v.silent)snack(v.msg);return}
-    pendingFix={v,id:p.id,at:Date.now()};$('cbtn').classList.remove('hide');
+    pendingFix={v,id:p.id,at:Date.now()};$('cbtn').classList.remove('hide');$('sbtn').classList.add('hide');
     snack('You are within the campus range. Please tap Confirm to record your attendance.')
   }finally{window.__busy=false;btn.disabled=false;btn.textContent='Submit Attendance'}}
 
