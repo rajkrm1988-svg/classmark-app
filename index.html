@@ -149,7 +149,7 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
 </div>
 
 <script>
-const VER='v2.1';
+const VER='v2.2';
 const FIREBASE_DB_URL='https://school-attendance-fadd1-default-rtdb.firebaseio.com';
 const SYNC_PATH='/nowtab_school_demo';
 const KEY='classmark_firebase_v1',DEVK='classmark_device_id_v1',CACHE='classmark_cache_v2',QUE='classmark_queue_v2';
@@ -242,7 +242,7 @@ function checkStaffVerification(showMsg){return new Promise(resolve=>{
   const dev=deviceId();
   if(p.deviceId&&p.deviceId!==dev)return fail(`Failed: Ye phone is naam par registered nahi hai (registered ${p.deviceId}). Admin se device reset karwao.`,'Device Mismatch');
   if(!navigator.geolocation)return fail('Failed: GPS not supported on this device.','No GPS');
-  const maxRad=Number(campus.radiusMeters)||500,maxAcc=Number(campus.maxAccuracyMeters)||100,GOOD=25,WAIT=20000;
+  const maxRad=Number(campus.radiusMeters)||500,maxAcc=Number(campus.maxAccuracyMeters)||100,GOOD=25,WAIT=30000;
   const errText=e=>{const c=e&&e.code;if(c===1)return'Failed: Location permission denied (Settings > Apps > ClassMark > Permissions > Location > Allow).';
     if(c===2)return'Failed [code 2]: Location unavailable. Phone ki Location ON karo aur "Google Location Accuracy" ON rakho.';
     if(c===3)return'Failed [code 3]: GPS timeout. Khuli jagah jao aur dobara Verify GPS dabao.';return'Failed [code '+(c??'?')+']: '+((e&&e.message)||'Unable to fetch GPS')};
@@ -264,7 +264,7 @@ function checkStaffVerification(showMsg){return new Promise(resolve=>{
     navigator.geolocation.getCurrentPosition(evaluate,e2=>fail(errText(e2||lastErr||{code:3})),{enableHighAccuracy:false,timeout:15000,maximumAge:60000})};
   wid=navigator.geolocation.watchPosition(pos=>{if(!best||pos.coords.accuracy<best.coords.accuracy)best=pos;
       const a=best.coords.accuracy,s=Date.now()-t0;line.textContent=`GPS lock ho raha hai... best ±${Math.round(a)}m (${Math.round(s/1000)}s)`;
-      if(a<=GOOD||(a<=maxAcc&&s>=8000))finish()},
+      if(a<=GOOD||(a<=60&&s>=10000))finish()},
     e=>{lastErr=e;if(e&&e.code===1)finish()},{enableHighAccuracy:true,timeout:WAIT,maximumAge:0});
   tm=setTimeout(finish,WAIT)})}
 
@@ -277,7 +277,7 @@ async function submitStaffAttendance(){
     const date=ldate(),key=`${date}_${p.id}`;let ex=staffAtt[key];
     try{const r=await(await fb(`/staffAttendance/${key}`,'GET')).json();if(r){ex=r;staffAtt[key]=r}}catch(e){}
     if(ex){sAlert('ok',`Aaj ka attendance pehle se lag chuka hai: ${ex.status} at ${ex.time||'—'}.`);renderMyReport();return}
-    sAlert('ok','GPS check ho raha hai, 20 second tak rukein...');
+    sAlert('ok','GPS check ho raha hai, khuli jagah 30 second tak rukein...');
     if(!await checkStaffVerification(false)){sAlert('fail','Attendance Failed! '+verify.reason);return}
     const t=new Date(),time=`${pad2(t.getHours())}:${pad2(t.getMinutes())}`,status=(campus.cutoffTime&&time>campus.cutoffTime)?'Late':'Present',dev=deviceId();
     const rec={staffId:p.id,name:p.name,date,time,lat:verify.lat,lng:verify.lng,distanceMeters:verify.distance,accuracy:verify.accuracy,deviceId:dev,status,verified:true,source:'classmark-apk'};
