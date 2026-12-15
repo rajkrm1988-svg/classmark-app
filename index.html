@@ -320,10 +320,8 @@ async function submitStaffAttendance(){
   if(window.__busy)return;window.__busy=true;const btn=$('sbtn');btn.disabled=true;btn.textContent='Verifying…';
   try{const p=profile();
     if(!p.id){snack(staffList.length?'Please select your name to continue.':'Staff list unavailable. Please connect to the internet and tap Sync.');return}
-    const date=ldate(),key=`${date}_${p.id}`;let ex=staffAtt[key];
-    try{const r=await(await fb(`/staffAttendance/${key}`,'GET')).json();if(r){ex=r;staffAtt[key]=r}}catch(e){}
-    if(ex){snack('Your attendance for today has already been recorded.');renderMyReport();return}
-    const v=await verifyLocation();
+    const date=ldate(),key=`${date}_${p.id}`;// DEMO MODE: ek din mein kai baar attendance lag sakti hai, har baar aakhri entry database mein overwrite hoti hai
+        const v=await verifyLocation();
     if(!v.ok){if(!v.silent)snack(v.msg);return}
     snack('Location verified. Recording your attendance…',true);await sleep(1600);
     const t=new Date(),time=`${pad2(t.getHours())}:${pad2(t.getMinutes())}`,status=(campus.cutoffTime&&time>campus.cutoffTime)?'Late':'Present',dev=deviceId();
