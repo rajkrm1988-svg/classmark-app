@@ -59,6 +59,30 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
 .modal{position:fixed;inset:0;background:rgba(2,44,34,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:440px}
 @keyframes sh{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}.shake{animation:sh .36s}
+
+.bk{border:0;background:rgba(255,255,255,.18);color:#fff;width:38px;height:38px;border-radius:50%;font-size:20px;font-weight:800;cursor:pointer;flex:none}
+.bk:active{background:rgba(255,255,255,.32)}
+.snack{position:absolute;left:14px;right:14px;bottom:84px;z-index:60;background:#0f2e24;color:#fff;border-radius:12px;padding:12px 16px;font-size:13px;font-weight:600;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
+.snack.show{opacity:1;transform:none}
+.tcard{display:flex;flex-direction:column;gap:12px}
+.av{width:46px;height:46px;border-radius:50%;background:var(--gd);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tgrid div{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:8px 10px}
+.tgrid small{display:block;font-size:10px;font-weight:800;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.tgrid b{font-size:13px}
+.rhead{width:100%;border:0;background:none;padding:0;display:flex;justify-content:space-between;align-items:center;text-align:left;cursor:pointer}
+.rhead small{display:block;font-size:11px;color:var(--mu);font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin:10px 0}
+.cal .h{font-size:10px;font-weight:800;color:var(--mu);padding:2px 0}
+.cd{aspect-ratio:1;border-radius:10px;border:1px solid #e2f5ea;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;cursor:pointer;line-height:1.1}
+.cd i{font-style:normal;font-size:10px;font-weight:800}
+.cd.P{background:#d1fae5;border-color:#34d399;color:#065f46}.cd.L{background:#fef3c7;border-color:#fcd34d;color:#92400e}
+.cd.V{background:#e0f2fe;border-color:#7dd3fc;color:#075985}.cd.A{background:#ffe4e6;border-color:#fda4af;color:#be123c}
+.cd.today{outline:2px solid var(--gd)}.cd.e{visibility:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:10px;font-weight:700;color:var(--mu);margin-top:6px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.s-a{background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.btn:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -67,7 +91,7 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
 
 <!-- LOGIN -->
 <div id="s-login" class="scr" style="justify-content:space-between;padding:28px 24px;align-items:center">
-  <div style="text-align:center"><div style="font-size:42px">✅</div><h1 style="margin:4px 0 0;font-size:22px;font-weight:800">ClassMark</h1><p class="mini" style="color:var(--gd)">Teacher Attendance Portal</p></div>
+  <div style="text-align:center;padding-top:8px"><svg width="96" height="96" viewBox="0 0 96 96" aria-label="ClassMark"><path d="M16 50l22 22 42-48" fill="none" stroke="#065f46" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div style="text-align:center;width:100%;max-width:260px">
     <label class="l">Teacher Name</label><input id="name-in" type="text" placeholder="Enter teacher name" style="text-align:center">
     <p class="mini" style="margin:16px 0 0;color:#475569">Enter 4-Digit Teacher PIN</p>
@@ -80,7 +104,7 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
 <!-- MAIN -->
 <div id="s-main" class="scr hide">
   <header class="top">
-    <div><h2 id="ttl">ClassMark Home</h2><p id="sub">—</p></div>
+    <div id="hl"><h2 id="ttl">ClassMark Home</h2><p id="sub">—</p></div><button id="hback" class="bk hide" onclick="go('home')" aria-label="Back">←</button>
     <div class="r"><button class="btn sm" onclick="pullFromFirebase(true)">Sync</button><input type="date" id="adate" onchange="renderClassGrid()"></div>
   </header>
   <div class="body">
@@ -91,20 +115,20 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
     </section>
 
     <section id="sec-staff" class="hide">
-      <div class="row sp" style="margin-bottom:10px"><button class="btn sm" style="flex:none" onclick="go('home')">← Home</button><span id="vbadge" class="tag" style="flex:none">Unverified</span></div>
-      <div class="card">
-        <label class="l">Select Your Name</label>
-        <select id="staff-sel" onchange="onStaffChanged()"></select>
-        <div class="hrow" style="display:block;margin-top:10px"><div class="row sp"><b>My Previous Details</b><span id="sid" class="tag ok" style="flex:none">ID: —</span></div>
-          <small id="prev">—</small><small id="gps">GPS: —</small></div>
-        <div id="salert" class="alert hide"></div>
-        <div class="row" style="margin-top:10px"><button class="btn" onclick="checkStaffVerification(true)">Verify GPS</button><button class="btn p" style="flex:2" onclick="submitStaffAttendance()">Submit Attendance</button></div>
-        <button class="btn" style="width:100%;margin-top:8px" onclick="copyFix()">📋 Meri abhi ki location copy karo</button>
+      <div class="card"><label class="l">Select Your Name</label><select id="staff-sel" onchange="onStaffChanged()"></select></div>
+      <div class="card tcard">
+        <div class="row" style="gap:12px"><div class="av" id="t-av">—</div><div style="min-width:0"><b id="t-name" style="font-size:15px;display:block">—</b><span id="t-role" class="mini"></span></div><span id="t-id" class="tag ok" style="flex:none;text-align:center">—</span></div>
+        <div class="tgrid"><div><small>Today</small><b id="t-today">—</b></div><div><small>Last attendance</small><b id="t-last">—</b></div></div>
       </div>
+      <button id="sbtn" class="btn p w" style="margin-bottom:12px" onclick="submitStaffAttendance()">Submit Attendance</button>
       <div class="card">
-        <div class="row sp"><div><b style="font-size:13px">My Monthly Report</b><small class="mini" style="display:block">Only your own records</small></div><input type="month" id="rmonth" onchange="renderMyReport()" style="max-width:150px"></div>
-        <div class="grid3" style="margin:10px 0"><div class="stat s-p"><p>Present</p><b id="c-p">0</b></div><div class="stat s-l"><p>Late</p><b id="c-l">0</b></div><div class="stat s-v"><p>Leave</p><b id="c-v">0</b></div></div>
-        <div id="hist" style="max-height:190px;overflow-y:auto"></div>
+        <button class="rhead" onclick="toggleCal()"><span><b style="font-size:14px">My Monthly Report</b><small>View your attendance calendar</small></span><span id="rarrow" style="font-size:18px;color:var(--gd)">▾</span></button>
+        <div id="calbox" class="hide" style="margin-top:12px">
+          <div class="row sp" style="gap:8px"><button class="btn sm" style="flex:none" onclick="shiftMonth(-1)">‹</button><b id="calttl" style="text-align:center;font-size:14px"></b><button class="btn sm" style="flex:none" onclick="shiftMonth(1)">›</button></div>
+          <div id="cal" class="cal"></div>
+          <div class="grid4"><div class="stat s-p"><p>Present</p><b id="c-p">0</b></div><div class="stat s-l"><p>Late</p><b id="c-l">0</b></div><div class="stat s-v"><p>Leave</p><b id="c-v">0</b></div><div class="stat s-a"><p>Absent</p><b id="c-a">0</b></div></div>
+          <div class="legend"><span>✓ Present</span><span>L Late</span><span>LV Leave</span><span>✕ Absent</span></div>
+        </div>
       </div>
     </section>
 
@@ -126,6 +150,7 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
         <div class="row" style="margin-top:8px"><input id="newpin" type="password" inputmode="numeric" maxlength="4" placeholder="New 4-digit PIN"><button class="btn p" style="flex:none" onclick="updatePin()">Update</button></div>
         <p id="pinmsg" class="mini hide" style="color:var(--gd)">PIN updated successfully!</p></div>
       <button class="btn d w" onclick="lockApp()">🔒 Lock App</button>
+      <p id="ver" class="mini" style="text-align:center;margin-top:14px"></p>
     </section>
   </div>
   <nav class="bar"><button id="n-home" class="on" onclick="go('home')">Home</button><button id="n-roster" onclick="go('roster')">Students</button><button id="n-settings" onclick="go('settings')">Settings</button></nav>
@@ -147,10 +172,11 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
   <div class="row"><button class="btn" onclick="$('receipt').classList.add('hide')">Edit</button><button class="btn p" style="flex:2" onclick="$('receipt').classList.add('hide');closeMark()">Done &amp; Back</button></div>
 </div></div>
 
+<div id="snack" class="snack"></div>
 </div>
 
 <script>
-const VER='v2.3';
+const VER='v2.4';
 const FIREBASE_DB_URL='https://school-attendance-fadd1-default-rtdb.firebaseio.com';
 const SYNC_PATH='/nowtab_school_demo';
 const KEY='classmark_firebase_v1',DEVK='classmark_device_id_v1',CACHE='classmark_cache_v2',QUE='classmark_queue_v2';
@@ -194,9 +220,8 @@ async function pullFromFirebase(manual){
     getQ().forEach(it=>{if(it.path.startsWith('/staffAttendance/')&&it.method==='PUT'&&it.body){const{serverTime,...rec}=it.body;staffAtt[it.path.split('/').pop()]=rec}});
     if(d.campusConfig&&Number.isFinite(Number(d.campusConfig.lat))&&Number.isFinite(Number(d.campusConfig.lng)))campus={...d.campusConfig};
     saveApp();saveCache();takeSnap();renderClassGrid();renderRoster();fillStaff();renderMyReport();
-    if(manual)toast('Synced ✔')
-  }catch(e){if(manual)toast('Offline — sync nahi hua')}}
-function toast(m){const a=$('salert');if(a&&!$('sec-staff').classList.contains('hide'))return;$('sub').textContent=m;setTimeout(syncHeader,2200)}
+    if(manual)snack('Data synchronised successfully.')
+  }catch(e){if(manual)snack('Unable to synchronise. Please check your internet connection.')}}
 
 /* ---------- PIN lock ---------- */
 (function(){const p=$('pad');'123456789'.split('').forEach(d=>p.insertAdjacentHTML('beforeend',`<button class="key" onclick="pressPin('${d}')">${d}</button>`));
@@ -208,14 +233,14 @@ function pressPin(d){if(pin.length>=4)return;pin+=d;dots(false);if(pin.length===
 function backPin(){pin=pin.slice(0,-1);$('pin-err').textContent='';dots(false)}
 function unlock(){syncHeader();go('home');$('s-login').classList.add('hide');$('s-main').classList.remove('hide');pullFromFirebase()}
 function lockApp(){$('s-main').classList.add('hide');$('s-login').classList.remove('hide')}
-function syncHeader(){$('sub').textContent=`${app.teacherName||'Teacher'} · Sync · ${VER}`}
+function syncHeader(){$('sub').textContent=app.teacherName||'Teacher'}
 function updatePin(){const v=$('newpin').value.trim();if(/^\d{4}$/.test(v)){app.pin=v;saveApp();$('newpin').value='';$('pinmsg').classList.remove('hide');setTimeout(()=>$('pinmsg').classList.add('hide'),2500)}}
 
 /* ---------- Navigation ---------- */
 const TITLES={home:'ClassMark Home',staff:'Staff Attendance',classes:'Select Class',roster:'Students Roster',settings:'App Settings'};
 function go(name){['home','staff','classes','roster','settings'].forEach(s=>$('sec-'+s).classList.toggle('hide',s!==name));
-  $('ttl').textContent=TITLES[name];['home','roster','settings'].forEach(n=>$('n-'+n).classList.toggle('on',n===name||(n==='home'&&(name==='staff'||name==='classes'))));
-  if(name==='staff'){fillStaff();renderMyReport();checkStaffVerification(false)}
+  $('ttl').textContent=TITLES[name];$('hl').classList.toggle('hide',name==='staff');$('hback').classList.toggle('hide',name!=='staff');$('adate').classList.toggle('hide',name==='staff');['home','roster','settings'].forEach(n=>$('n-'+n).classList.toggle('on',n===name||(n==='home'&&(name==='staff'||name==='classes'))));
+  if(name==='staff'){fillStaff();renderMyReport()}
   if(name==='classes')renderClassGrid();if(name==='roster')renderRoster()}
 
 /* ---------- Staff identity (sirf Firebase staff list se) ---------- */
@@ -227,80 +252,94 @@ function fillStaff(){const sel=$('staff-sel');const act=staffList.filter(s=>s&&s
   if([...sel.options].some(o=>o.value===want))sel.value=want}
 function profile(){const id=$('staff-sel').value||'';const m=staffList.find(s=>s&&s.id===id);
   return m?{id:m.id,name:m.name,role:m.role||'Teacher',active:m.active!==false,deviceId:m.deviceId||''}:{id:'',name:'',role:'Teacher',active:false,deviceId:''}}
-function onStaffChanged(){const p=profile();if(p.id){app.teacherName=p.name;app.staffId=p.id;saveApp();syncHeader()}renderMyReport();checkStaffVerification(false)}
-function sAlert(kind,msg){const b=$('salert');if(!msg){b.className='alert hide';return}b.className='alert '+kind;b.textContent=msg}
-function badge(ok,t){const b=$('vbadge');b.className='tag '+(ok?'ok':'bad');b.textContent=t||(ok?'Verified':'Failed')}
+function onStaffChanged(){const p=profile();if(p.id){app.teacherName=p.name;app.staffId=p.id;saveApp();syncHeader()}renderMyReport()}
+/* ---------- Notifications ---------- */
+let snackT=null;
+function snack(msg,sticky){const e=$('snack');e.textContent=msg;e.classList.add('show');clearTimeout(snackT);if(!sticky)snackT=setTimeout(()=>e.classList.remove('show'),4000)}
 function hav(a,b,c,d){const R=6371e3,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);const q=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return Math.round(R*2*Math.atan2(Math.sqrt(q),Math.sqrt(1-q)))}
 
-/* ---------- GPS verify ---------- */
-function checkStaffVerification(showMsg){return new Promise(resolve=>{
-  if(window.__cancel)window.__cancel();const line=$('gps');
-  const fail=(m,b)=>{verify={ok:false,reason:m,at:Date.now()};badge(false,b);line.textContent=m;if(showMsg)sAlert('fail',m);resolve(false)};
-  const p=profile();
-  if(!p.id)return fail('Failed: Pehle apna naam chuno (staff list na mile toh internet on karke Sync dabao).');
-  if(!p.active)return fail('Failed: Your staff profile is inactive.');
-  if(!campus)return fail('Failed: Campus settings sync nahi hui. Internet on karke Sync dabao.','Not Synced');
-  const dev=deviceId();
-  if(p.deviceId&&p.deviceId!==dev)return fail(`Failed: Ye phone is naam par registered nahi hai (registered ${p.deviceId}). Admin se device reset karwao.`,'Device Mismatch');
-  if(!navigator.geolocation)return fail('Failed: GPS not supported on this device.','No GPS');
-  const maxRad=Number(campus.radiusMeters)||500,maxAcc=Number(campus.maxAccuracyMeters)||100,GOOD=25,WAIT=30000;
-  const errText=e=>{const c=e&&e.code;if(c===1)return'Failed: Location permission denied (Settings > Apps > ClassMark > Permissions > Location > Allow).';
-    if(c===2)return'Failed [code 2]: Location unavailable. Phone ki Location ON karo aur "Google Location Accuracy" ON rakho.';
-    if(c===3)return'Failed [code 3]: GPS timeout. Khuli jagah jao aur dobara Verify GPS dabao.';return'Failed [code '+(c??'?')+']: '+((e&&e.message)||'Unable to fetch GPS')};
-  const evaluate=pos=>{const lat=pos.coords.latitude,lng=pos.coords.longitude,acc=Math.round(pos.coords.accuracy);
-    const dist=hav(Number(campus.lat),Number(campus.lng),lat,lng),eff=Math.max(0,dist-Math.min(acc,100));
-    lastFix={lat,lng,acc,dist};
-    const info=` [doori ${dist}m, accuracy ±${acc}m, phone location ${lat.toFixed(6)}, ${lng.toFixed(6)} | radius ${maxRad}m, limit ±${maxAcc}m | ${VER}]`;
-    const sure=dist+acc<=maxRad;   // poora accuracy circle campus ke andar = galti ke baad bhi andar hi ho
-    if(!sure&&acc>maxAcc)return fail(`Failed: Low GPS accuracy (±${acc}m > ±${maxAcc}m). Khuli jagah jao aur phone mein Location "High accuracy / Precise" ON rakho.${info}`,'Low GPS');
-    if(!sure&&eff>maxRad)return fail(`Failed: Outside campus (${dist}m door, limit ${maxRad}m).${info}`,'Outside Zone');
-    verify={ok:true,lat,lng,accuracy:acc,distance:dist,reason:`Verified: ${dist}m from campus (±${acc}m) · phone: ${lat.toFixed(6)}, ${lng.toFixed(6)}`,at:Date.now()};
-    badge(true,'Verified');line.textContent=verify.reason;if(showMsg)sAlert('ok',verify.reason);resolve(true)};
-  line.textContent='Checking live GPS location...';
-  const t0=Date.now();let best=null,lastErr=null,done=false,wid=null,tm=null;
+/* ---------- GPS ---------- */
+function gpsMsg(e){const c=e&&e.code;
+  if(c===0)return'Location services are not supported on this device.';
+  if(c===1)return'Location permission is denied. Please allow location access for Chrome and try again.';
+  if(c===2)return'Location is unavailable. Please turn on your device location and try again.';
+  return'Unable to determine your location. Please move to an open area and try again.'}
+function getBestPosition(){return new Promise(resolve=>{
+  if(window.__cancel)window.__cancel();
+  if(!navigator.geolocation)return resolve({err:{code:0}});
+  const GOOD=25,WAIT=30000,t0=Date.now();let best=null,lastErr=null,done=false,wid=null,tm=null;
   const clean=()=>{if(wid!=null)navigator.geolocation.clearWatch(wid);if(tm)clearTimeout(tm);wid=tm=null;window.__cancel=null};
-  window.__cancel=()=>{if(done)return;done=true;clean();resolve(false)};
+  window.__cancel=()=>{if(done)return;done=true;clean();resolve({err:{code:-1}})};
   const finish=()=>{if(done)return;done=true;clean();
-    if(best)return evaluate(best);if(lastErr&&lastErr.code===1)return fail(errText(lastErr));
-    line.textContent='GPS slow hai, network location try ho raha hai...';
-    navigator.geolocation.getCurrentPosition(evaluate,e2=>fail(errText(e2||lastErr||{code:3})),{enableHighAccuracy:false,timeout:15000,maximumAge:60000})};
+    if(best)return resolve({pos:best});if(lastErr&&lastErr.code===1)return resolve({err:lastErr});
+    navigator.geolocation.getCurrentPosition(p=>resolve({pos:p}),e2=>resolve({err:e2||lastErr||{code:3}}),{enableHighAccuracy:false,timeout:15000,maximumAge:60000})};
   wid=navigator.geolocation.watchPosition(pos=>{if(!best||pos.coords.accuracy<best.coords.accuracy)best=pos;
-      const a=best.coords.accuracy,s=Date.now()-t0;line.textContent=`GPS lock ho raha hai... best ±${Math.round(a)}m (${Math.round(s/1000)}s)`;
-      if(a<=GOOD||(a<=60&&s>=10000))finish()},
+      const a=best.coords.accuracy,s=Date.now()-t0;if(a<=GOOD||(a<=60&&s>=10000))finish()},
     e=>{lastErr=e;if(e&&e.code===1)finish()},{enableHighAccuracy:true,timeout:WAIT,maximumAge:0});
   tm=setTimeout(finish,WAIT)})}
 
-function copyFix(){if(!lastFix){sAlert('fail','Pehle Verify GPS dabao, location aane do.');return}
-  const t=`${lastFix.lat.toFixed(6)}, ${lastFix.lng.toFixed(6)}`,w=lastFix.acc>50?' ⚠ Accuracy ±'+lastFix.acc+'m kharab hai. Khuli jagah par ±30m se kam aane do, phir copy karo.':'';
-  const done=()=>sAlert(w?'fail':'ok',`Copy ho gaya: ${t} (±${lastFix.acc}m). Dashboard ke Latitude box mein paste karo.${w}`);
-  (navigator.clipboard?navigator.clipboard.writeText(t).then(done):Promise.reject()).catch(()=>sAlert(w?'fail':'ok',`Location: ${t} (±${lastFix.acc}m). Haath se copy karke dashboard ke Latitude box mein paste karo.${w}`))}
+async function verifyLocation(){
+  const p=profile();
+  if(!staffList.length)return{ok:false,msg:'Staff list unavailable. Please connect to the internet and tap Sync.'};
+  if(!p.id)return{ok:false,msg:'Please select your name to continue.'};
+  if(!p.active)return{ok:false,msg:'Your staff profile is inactive. Please contact the administrator.'};
+  if(!campus)return{ok:false,msg:'Campus settings are not synchronised. Please connect to the internet and tap Sync.'};
+  if(p.deviceId&&p.deviceId!==deviceId())return{ok:false,msg:'This device is not registered for the selected profile. Please contact the administrator.'};
+  const maxRad=Number(campus.radiusMeters)||500,maxAcc=Number(campus.maxAccuracyMeters)||100;
+  snack('Verifying your location…',true);
+  const r=await getBestPosition();
+  if(r.err)return r.err.code===-1?{ok:false,silent:true}:{ok:false,msg:gpsMsg(r.err)};
+  const c=r.pos.coords,lat=c.latitude,lng=c.longitude,acc=Math.round(c.accuracy);
+  const dist=hav(Number(campus.lat),Number(campus.lng),lat,lng),eff=Math.max(0,dist-Math.min(acc,100)),sure=dist+acc<=maxRad;
+  if(!sure&&acc>maxAcc)return{ok:false,msg:'Location accuracy is too low. Please move to an open area and try again.'};
+  if(!sure&&eff>maxRad)return{ok:false,msg:'You are outside the campus boundary. Attendance cannot be marked.'};
+  return{ok:true,lat,lng,accuracy:acc,distance:dist}}
 
 /* ---------- Staff submit ---------- */
 async function bindDevice(id,dev){const k=staffKey[id];if(k==null)return;
   try{const cur=await(await fb(`/staff/${k}/deviceId`,'GET')).json();if(!cur){await fb(`/staff/${k}/deviceId`,'PUT',dev);const i=staffList.findIndex(s=>s&&s.id===id);if(i>=0)staffList[i].deviceId=dev}}catch(e){}}
 async function submitStaffAttendance(){
-  if(window.__busy)return;window.__busy=true;
-  try{const p=profile();if(!p.id){sAlert('fail','Attendance Failed: Pehle apna naam chuno.');return}
+  if(window.__busy)return;window.__busy=true;const btn=$('sbtn');btn.disabled=true;btn.textContent='Verifying…';
+  try{const p=profile();
+    if(!p.id){snack(staffList.length?'Please select your name to continue.':'Staff list unavailable. Please connect to the internet and tap Sync.');return}
     const date=ldate(),key=`${date}_${p.id}`;let ex=staffAtt[key];
     try{const r=await(await fb(`/staffAttendance/${key}`,'GET')).json();if(r){ex=r;staffAtt[key]=r}}catch(e){}
-    if(ex){sAlert('ok',`Aaj ka attendance pehle se lag chuka hai: ${ex.status} at ${ex.time||'—'}.`);renderMyReport();return}
-    sAlert('ok','GPS check ho raha hai, khuli jagah 30 second tak rukein...');
-    if(!await checkStaffVerification(false)){sAlert('fail','Attendance Failed! '+verify.reason);return}
+    if(ex){snack('Your attendance for today has already been recorded.');renderMyReport();return}
+    const v=await verifyLocation();
+    if(!v.ok){if(!v.silent)snack(v.msg);return}
     const t=new Date(),time=`${pad2(t.getHours())}:${pad2(t.getMinutes())}`,status=(campus.cutoffTime&&time>campus.cutoffTime)?'Late':'Present',dev=deviceId();
-    const rec={staffId:p.id,name:p.name,date,time,lat:verify.lat,lng:verify.lng,distanceMeters:verify.distance,accuracy:verify.accuracy,deviceId:dev,status,verified:true,source:'classmark-apk'};
+    const rec={staffId:p.id,name:p.name,date,time,lat:v.lat,lng:v.lng,distanceMeters:v.distance,accuracy:v.accuracy,deviceId:dev,status,verified:true,source:'classmark-apk'};
     if(!p.deviceId)await bindDevice(p.id,dev);
     staffAtt[key]=rec;const sent=await fbWrite(`/staffAttendance/${key}`,'PUT',{...rec,serverTime:{'.sv':'timestamp'}});saveCache();
-    sAlert('ok',sent?`Attendance Submitted: ${p.name} marked ${status} at ${time}.`:`Internet nahi hai: ${p.name} ${status} at ${time} phone mein save hai, net aate hi dashboard par chali jayegi.`);
+    const tail=status==='Late'?' Marked as Late.':'';
+    snack(sent?`Attendance recorded successfully.${tail}`:`No internet connection. Your attendance is saved on this device and will synchronise automatically.${tail}`);
     renderMyReport()
-  }finally{window.__busy=false}}
+  }finally{window.__busy=false;btn.disabled=false;btn.textContent='Submit Attendance'}}
 
+/* ---------- Teacher card + monthly calendar ---------- */
+let calOpen=false,calMonth=ldate().slice(0,7);
 function mine(rec,p){if(!rec||!p.name)return false;const a=rec.staffId&&String(rec.staffId).toLowerCase()===String(p.id).toLowerCase();const b=rec.name&&String(rec.name).trim().toLowerCase()===String(p.name).trim().toLowerCase();return!!(a||b)}
-function renderMyReport(){const p=profile(),m=$('rmonth').value||ldate().slice(0,7);$('sid').textContent='ID: '+(p.id||'—');
+const fmtD=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+function renderMyReport(){const p=profile();
   const all=Object.values(staffAtt||{}).filter(r=>mine(r,p)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  $('prev').textContent=all.length?`Last Punch: ${all[0].date} at ${all[0].time||'—'} (${all[0].status}) · Total Logs: ${all.length}`:`${p.name||'Teacher'} (${p.role}) · No previous attendance yet.`;
-  const ml=all.filter(r=>String(r.date).startsWith(m)),n=s=>ml.filter(r=>r.status===s).length;
-  $('c-p').textContent=n('Present');$('c-l').textContent=n('Late');$('c-v').textContent=n('Leave');
-  $('hist').innerHTML=ml.length?ml.map(r=>`<div class="hrow"><div><b>${esc(r.date)} · ${esc(r.time||'—')}</b><small>${r.distanceMeters!=null?esc(r.distanceMeters)+'m':'Recorded'}</small></div><span class="tag ${r.status==='Present'?'ok':r.status==='Late'?'':'ok'}">${esc(r.status)}</span></div>`).join(''):`<p class="mini" style="text-align:center">No personal attendance in ${esc(m)}.</p>`}
+  $('t-av').textContent=(p.name||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  $('t-name').textContent=p.name||'No teacher selected';$('t-role').textContent=p.name?p.role:'';$('t-id').textContent=p.id||'—';
+  const td=all.find(r=>r.date===ldate()),pv=all.find(r=>r.date!==ldate());
+  $('t-today').textContent=td?`${td.status} · ${td.time||''}`.replace(/ · $/,''):'Not marked yet';
+  $('t-last').textContent=pv?`${fmtD(pv.date)} · ${pv.status}`:'—';
+  if(calOpen)renderCal(all)}
+function toggleCal(){calOpen=!calOpen;$('calbox').classList.toggle('hide',!calOpen);$('rarrow').textContent=calOpen?'▴':'▾';if(calOpen)renderMyReport()}
+function shiftMonth(n){const[y,m]=calMonth.split('-').map(Number),d=new Date(y,m-1+n,1);calMonth=`${d.getFullYear()}-${pad2(d.getMonth()+1)}`;renderMyReport()}
+const MARK={Present:['P','✓'],Late:['L','L'],Leave:['V','LV'],Absent:['A','✕']};
+function renderCal(all){const[y,m]=calMonth.split('-').map(Number),first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate(),by={};
+  all.forEach(r=>{if(String(r.date).startsWith(calMonth))by[r.date]=r});
+  let h=['S','M','T','W','T','F','S'].map(x=>`<div class="h">${x}</div>`).join('')+'<div class="cd e"></div>'.repeat(first),cnt={Present:0,Late:0,Leave:0,Absent:0};
+  for(let d=1;d<=days;d++){const ds=`${calMonth}-${pad2(d)}`,r=by[ds],mk=r&&MARK[r.status];if(mk)cnt[r.status]++;
+    h+=`<div class="cd ${mk?mk[0]:''} ${ds===ldate()?'today':''}" onclick="calTap('${ds}')">${d}${mk?`<i>${mk[1]}</i>`:''}</div>`}
+  $('cal').innerHTML=h;$('calttl').textContent=new Date(y,m-1,1).toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  $('c-p').textContent=cnt.Present;$('c-l').textContent=cnt.Late;$('c-v').textContent=cnt.Leave;$('c-a').textContent=cnt.Absent}
+function calTap(ds){const p=profile();const r=Object.values(staffAtt||{}).find(x=>x.date===ds&&mine(x,p));
+  snack(r?`${fmtD(ds)}: ${r.status}${r.time&&r.time!=='—'?' at '+r.time:''}`:`${fmtD(ds)}: No attendance record`)}
 
 /* ---------- Students attendance ---------- */
 function renderClassGrid(){const date=$('adate').value||ldate();let n=0;
@@ -338,7 +377,7 @@ async function removeStudent(id,roll){app.students[id]=(app.students[id]||[]).fi
 
 /* ---------- Startup ---------- */
 window.addEventListener('load',()=>setTimeout(()=>{const s=$('splash');if(!s)return;s.style.opacity='0';setTimeout(()=>s.remove(),360)},1200));
-window.addEventListener('DOMContentLoaded',()=>{const d=ldate();$('adate').value=d;$('rmonth').value=d.slice(0,7);$('name-in').value=app.teacherName;takeSnap();pullFromFirebase()});
+window.addEventListener('DOMContentLoaded',()=>{const d=ldate();$('adate').value=d;calMonth=d.slice(0,7);$('ver').textContent='ClassMark '+VER;$('name-in').value=app.teacherName;takeSnap();pullFromFirebase()});
 window.addEventListener('online',()=>pullFromFirebase());
 setInterval(()=>{if(!document.hidden)pullFromFirebase()},90000);
 </script>
