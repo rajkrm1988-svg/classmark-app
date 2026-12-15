@@ -303,7 +303,7 @@ async function verifyLocation(){
   if(!p.active)return{ok:false,msg:'Your staff profile is inactive. Please contact the administrator.'};
   if(!campus)return{ok:false,msg:'Campus settings are not synchronised. Please connect to the internet and tap Sync.'};
   if(p.deviceId&&p.deviceId!==deviceId())return{ok:false,msg:'This device is not registered for the selected profile. Please contact the administrator.'};
-  const maxRad=Number(campus.radiusMeters)||500,maxAcc=Number(campus.maxAccuracyMeters)||100;
+  const maxRad=Number(campus.radiusMeters)||500,maxAcc=Math.max(Number(campus.maxAccuracyMeters)||100,maxRad);   // accuracy limit radius se sakht nahi: radius se bada galti-gola waise bhi bekaar hai
   rangeUI('search',null,maxRad);snack('Searching for GPS location…',true);
   const r=await getBestPosition();
   if(r.err){if(r.err.code!==-1)$('rcard').classList.add('hide');return r.err.code===-1?{ok:false,silent:true}:{ok:false,msg:gpsMsg(r.err)}}
