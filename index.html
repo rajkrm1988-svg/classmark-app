@@ -60,7 +60,7 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
 .sheet{background:#fff;border-radius:24px 24px 0 0;padding:20px;width:100%;max-width:440px}
 @keyframes sh{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-8px)}50%{transform:translateX(8px)}}.shake{animation:sh .36s}
 
-.bk{border:0;background:rgba(255,255,255,.18);color:#fff;width:38px;height:38px;border-radius:50%;font-size:20px;font-weight:800;cursor:pointer;flex:none}
+.bk{border:0;background:rgba(255,255,255,.18);width:38px;height:38px;padding:0;border-radius:50%;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center}
 .bk:active{background:rgba(255,255,255,.32)}
 .snack{position:absolute;left:14px;right:14px;bottom:84px;z-index:60;background:#0f2e24;color:#fff;border-radius:12px;padding:12px 16px;font-size:13px;font-weight:600;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
 .snack.show{opacity:1;transform:none}
@@ -109,7 +109,7 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
 <!-- MAIN -->
 <div id="s-main" class="scr hide">
   <header class="top">
-    <div id="hl"><h2 id="ttl">ClassMark Home</h2><p id="sub">—</p></div><button id="hback" class="bk hide" onclick="go('home')" aria-label="Back">←</button>
+    <div id="hl"><h2 id="ttl">ClassMark Home</h2><p id="sub">—</p></div><button id="hback" class="bk hide" onclick="go('home')" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="display:block"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button>
     <div class="r"><button class="btn sm" onclick="pullFromFirebase(true)">Sync</button><input type="date" id="adate" onchange="renderClassGrid()"></div>
   </header>
   <div class="body">
@@ -130,6 +130,7 @@ nav.bar button.on{color:var(--gd);background:#d1fae5}
         <div id="r-bar" class="rbar"><i id="r-fill"></i></div>
         <div class="row sp mini" style="font-size:12px"><span>Your distance: <b id="r-dist" style="color:var(--tx)">—</b></span><span>Allowed range: <b id="r-allow" style="color:var(--tx)">—</b></span></div>
       </div>
+      <button id="cbtn" class="btn w hide" style="margin-bottom:12px;background:#064e3b;color:#fff" onclick="confirmStaffAttendance()">Confirm Attendance</button>
       <button id="sbtn" class="btn p w" style="margin-bottom:12px" onclick="submitStaffAttendance()">Submit Attendance</button>
       <div class="card">
         <button class="rhead" onclick="toggleCal()"><span><b style="font-size:14px">My Monthly Report</b><small>View your attendance calendar</small></span><span id="rarrow" style="font-size:18px;color:var(--gd)">▾</span></button>
@@ -250,7 +251,7 @@ function updatePin(){const v=$('newpin').value.trim();if(/^\d{4}$/.test(v)){app.
 const TITLES={home:'ClassMark Home',staff:'Staff Attendance',classes:'Select Class',roster:'Students Roster',settings:'App Settings'};
 function go(name){['home','staff','classes','roster','settings'].forEach(s=>$('sec-'+s).classList.toggle('hide',s!==name));
   $('ttl').textContent=TITLES[name];$('hl').classList.toggle('hide',name==='staff');$('hback').classList.toggle('hide',name!=='staff');$('adate').classList.toggle('hide',name==='staff');['home','roster','settings'].forEach(n=>$('n-'+n).classList.toggle('on',n===name||(n==='home'&&(name==='staff'||name==='classes'))));
-  if(name==='staff'){$('rcard').classList.add('hide');fillStaff();renderMyReport()}
+  if(name==='staff'){$('rcard').classList.add('hide');clearPending();fillStaff();renderMyReport()}
   if(name==='classes')renderClassGrid();if(name==='roster')renderRoster()}
 
 /* ---------- Staff identity (sirf Firebase staff list se) ---------- */
@@ -262,7 +263,7 @@ function fillStaff(){const sel=$('staff-sel');const act=staffList.filter(s=>s&&s
   if([...sel.options].some(o=>o.value===want))sel.value=want}
 function profile(){const id=$('staff-sel').value||'';const m=staffList.find(s=>s&&s.id===id);
   return m?{id:m.id,name:m.name,role:m.role||'Teacher',active:m.active!==false,deviceId:m.deviceId||''}:{id:'',name:'',role:'Teacher',active:false,deviceId:''}}
-function onStaffChanged(){$('rcard').classList.add('hide');const p=profile();if(p.id){app.teacherName=p.name;app.staffId=p.id;saveApp();syncHeader()}renderMyReport()}
+function onStaffChanged(){$('rcard').classList.add('hide');clearPending();const p=profile();if(p.id){app.teacherName=p.name;app.staffId=p.id;saveApp();syncHeader()}renderMyReport()}
 /* ---------- Notifications ---------- */
 let snackT=null;
 function snack(msg,sticky){const e=$('snack');e.textContent=msg;e.classList.add('show');clearTimeout(snackT);if(!sticky)snackT=setTimeout(()=>e.classList.remove('show'),4000)}
@@ -316,14 +317,24 @@ async function verifyLocation(){
 /* ---------- Staff submit ---------- */
 async function bindDevice(id,dev){const k=staffKey[id];if(k==null)return;
   try{const cur=await(await fb(`/staff/${k}/deviceId`,'GET')).json();if(!cur){await fb(`/staff/${k}/deviceId`,'PUT',dev);const i=staffList.findIndex(s=>s&&s.id===id);if(i>=0)staffList[i].deviceId=dev}}catch(e){}}
+let pendingFix=null;
+function clearPending(){pendingFix=null;const c=$('cbtn');if(c)c.classList.add('hide')}
 async function submitStaffAttendance(){
-  if(window.__busy)return;window.__busy=true;const btn=$('sbtn');btn.disabled=true;btn.textContent='Verifying…';
+  if(window.__busy)return;window.__busy=true;clearPending();const btn=$('sbtn');btn.disabled=true;btn.textContent='Verifying…';
   try{const p=profile();
     if(!p.id){snack(staffList.length?'Please select your name to continue.':'Staff list unavailable. Please connect to the internet and tap Sync.');return}
-    const date=ldate(),key=`${date}_${p.id}`;// DEMO MODE: ek din mein kai baar attendance lag sakti hai, har baar aakhri entry database mein overwrite hoti hai
-        const v=await verifyLocation();
+    const v=await verifyLocation();
     if(!v.ok){if(!v.silent)snack(v.msg);return}
-    snack('Location verified. Recording your attendance…',true);await sleep(1600);
+    pendingFix={v,id:p.id,at:Date.now()};$('cbtn').classList.remove('hide');
+    snack('You are within the campus range. Please tap Confirm to record your attendance.')
+  }finally{window.__busy=false;btn.disabled=false;btn.textContent='Submit Attendance'}}
+
+async function confirmStaffAttendance(){
+  if(window.__busy)return;const f=pendingFix,p=profile();
+  if(!f||f.id!==p.id){clearPending();snack('Please tap Submit Attendance to verify your location again.');return}
+  if(Date.now()-f.at>120000){clearPending();snack('The location check has expired. Please tap Submit Attendance again.');return}
+  window.__busy=true;const btn=$('cbtn');btn.disabled=true;btn.textContent='Recording…';
+  try{const date=ldate(),key=`${date}_${p.id}`,v=f.v;
     const t=new Date(),time=`${pad2(t.getHours())}:${pad2(t.getMinutes())}`,status=(campus.cutoffTime&&time>campus.cutoffTime)?'Late':'Present',dev=deviceId();
     const rec={staffId:p.id,name:p.name,date,time,lat:v.lat,lng:v.lng,distanceMeters:v.distance,accuracy:v.accuracy,deviceId:dev,status,verified:true,source:'classmark-apk'};
     if(!p.deviceId)await bindDevice(p.id,dev);
@@ -331,7 +342,8 @@ async function submitStaffAttendance(){
     const tail=status==='Late'?' Marked as Late.':'';
     snack(sent?`Attendance recorded successfully.${tail}`:`No internet connection. Your attendance is saved on this device and will synchronise automatically.${tail}`);
     renderMyReport()
-  }finally{window.__busy=false;btn.disabled=false;btn.textContent='Submit Attendance'}}
+    clearPending()
+  }finally{window.__busy=false;btn.disabled=false;btn.textContent='Confirm Attendance'}}
 
 /* ---------- Teacher card + monthly calendar ---------- */
 let calOpen=false,calMonth=ldate().slice(0,7);
